@@ -159,12 +159,12 @@ describe('Dialog', () => {
         this.setAttribute('open', '');
       },
     );
-    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(
-      function (this: HTMLDialogElement): void {
-        this.removeAttribute('open');
-        setTimeout(() => this.dispatchEvent(new Event('close')), 0);
-      },
-    );
+    vi.spyOn(HTMLDialogElement.prototype, 'close').mockImplementation(function (
+      this: HTMLDialogElement,
+    ): void {
+      this.removeAttribute('open');
+      setTimeout(() => this.dispatchEvent(new Event('close')), 0);
+    });
     const handleOpenChange = vi.fn();
 
     function renderDialog(isOpen: boolean): ReactElement {
