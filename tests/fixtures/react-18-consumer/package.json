@@ -12,7 +12,7 @@
     "@types/react": "18.2.0",
     "@types/react-dom": "18.2.0",
     "@types/scheduler": "0.16.8",
-    "happy-dom": "20.10.6",
+    "happy-dom": "21.0.4",
     "typescript": "5.9.3"
   }
 }

@@ -193,12 +193,11 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(
           { height: window.innerHeight, width: window.innerWidth },
         );
 
-        setPosition(
-          (currentPosition): ContextMenuPosition =>
-            currentPosition.left === nextPosition.left &&
-            currentPosition.top === nextPosition.top
-              ? currentPosition
-              : nextPosition,
+        setPosition((currentPosition): ContextMenuPosition =>
+          currentPosition.left === nextPosition.left &&
+          currentPosition.top === nextPosition.top
+            ? currentPosition
+            : nextPosition,
         );
       }
 
