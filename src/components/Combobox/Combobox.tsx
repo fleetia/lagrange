@@ -29,6 +29,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       options,
       readOnly = false,
       required,
+      shouldFilter = true,
       value,
       ...inputProps
     },
@@ -68,6 +69,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       onValueChange,
       options,
       readOnly,
+      shouldFilter,
       value,
     });
     const activeOption =
