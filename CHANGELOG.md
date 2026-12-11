@@ -1,5 +1,15 @@
 # @fleetia/lagrange
 
+## 0.4.0
+
+### Minor Changes
+
+- 611eb58: Add a `shouldFilter` prop to Combobox. Set it to `false` when the caller already searches and ranks the options, so the list is shown as given instead of being filtered again by the input text. Filtering stays on by default.
+
+### Patch Changes
+
+- e70c120: InlineEdit 편집 버튼의 접근 가능한 이름에 화면에 보이는 값을 함께 넣어(`{ariaLabel} 수정: {값}`) axe의 label-content-name-mismatch 위반을 고칩니다.
+
 ## 0.3.0
 
 ### Minor Changes
