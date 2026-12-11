@@ -69,11 +69,11 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@changesets/cli": "^2.31.1",
+    "@changesets/cli": "^3.1.0",
     "@playwright/test": "^1.65.2",
-    "@storybook/addon-a11y": "^10.6.10",
-    "@storybook/addon-docs": "^10.6.10",
-    "@storybook/react-vite": "^10.6.10",
+    "@storybook/addon-a11y": "^11.0.3",
+    "@storybook/addon-docs": "^11.0.3",
+    "@storybook/react-vite": "^11.0.3",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -86,11 +86,11 @@
     "oxlint": "1.97.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "storybook": "^10.6.10",
+    "storybook": "^11.0.3",
     "typescript": "~5.9.3",
     "vite": "^8.4.2",
     "vite-plugin-dts": "^5.1.2",
-    "vitest": "4.1.12"
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@11.9.0",
   "engines": {
