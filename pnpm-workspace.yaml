@@ -5,6 +5,12 @@ packages:
 allowBuilds:
   esbuild: true
 
+overrides:
+  # @vanilla-extract/css@1.21.3 (latest) still depends on css-what ^6.1.0, which has
+  # GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff (fixed in 8.1.0).
+  # Remove once @vanilla-extract/css depends on css-what >=8.1.0.
+  css-what: ^8.1.0
+
 minimumReleaseAgeExclude:
   - '@oxfmt/binding-android-arm-eabi@0.59.0'
   - '@oxfmt/binding-android-arm64@0.59.0'
