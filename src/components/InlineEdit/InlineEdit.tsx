@@ -3,6 +3,7 @@ import type {
   FocusEvent,
   KeyboardEvent,
   ReactElement,
+  ReactNode,
 } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import clsx from 'clsx';
@@ -11,6 +12,19 @@ import { control } from '../controls.css';
 import { joinIds } from '../FormField/FormFieldContext';
 import * as styles from './InlineEdit.css';
 import type { InlineEditProps } from './types';
+
+// 버튼의 접근 가능한 이름에 화면에 보이는 값을 포함해 음성 입력으로도 찾을 수 있게 한다(WCAG 2.5.3).
+function getTriggerLabel(
+  ariaLabel: string,
+  value: string,
+  emptyLabel: ReactNode,
+): string {
+  const visibleText =
+    value || (typeof emptyLabel === 'string' ? emptyLabel : '');
+  return visibleText
+    ? `${ariaLabel} 수정: ${visibleText}`
+    : `${ariaLabel} 수정`;
+}
 
 export function InlineEdit({
   ariaLabel,
@@ -149,7 +163,7 @@ export function InlineEdit({
       ) : (
         <button
           ref={triggerRef}
-          aria-label={`${ariaLabel} 수정`}
+          aria-label={getTriggerLabel(ariaLabel, value, emptyLabel)}
           className={styles.trigger}
           disabled={disabled || readOnly || isPending}
           onClick={startEditing}

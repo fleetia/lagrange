@@ -123,7 +123,7 @@ function AccessibleEditableExample(): ReactElement {
 export const KeyboardEditing: Story = {
   render: EditableExample,
   play: async ({ canvas, userEvent }): Promise<void> => {
-    await userEvent.click(canvas.getByRole('button', { name: '내용 수정' }));
+    await userEvent.click(canvas.getByRole('button', { name: /^내용 수정: / }));
     const input = canvas.getByRole('textbox', { name: '내용' });
     await userEvent.clear(input);
     await userEvent.type(input, '저녁 식사{Enter}');
@@ -134,7 +134,7 @@ export const KeyboardEditing: Story = {
 export const Accessibility: Story = {
   render: AccessibleEditableExample,
   play: async ({ canvas, userEvent }): Promise<void> => {
-    const trigger = canvas.getByRole('button', { name: '키보드 내용 수정' });
+    const trigger = canvas.getByRole('button', { name: /^키보드 내용 수정: / });
 
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
@@ -148,7 +148,7 @@ export const Accessibility: Story = {
 
     await expect(canvas.getByText('저장된 값: 저녁 식사')).toBeVisible();
     await expect(
-      canvas.getByRole('button', { name: '키보드 내용 수정' }),
+      canvas.getByRole('button', { name: /^키보드 내용 수정: / }),
     ).toHaveFocus();
   },
 };
