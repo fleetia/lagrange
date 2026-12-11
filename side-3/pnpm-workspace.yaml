@@ -9,3 +9,8 @@ overrides:
   # GHSA-2xp8-p559-r942, GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff (fixed in 8.1.0).
   # Remove once @vanilla-extract/css depends on css-what >=8.1.0.
   css-what: ^8.1.0
+  # @storybook/react-vite 10.x/11.x still pulls @joshwooding/vite-plugin-react-docgen-typescript@0.7.0,
+  # which depends on glob ^13 (GHSA-c6wh-w8c3-cv3g, GHSA-qxr8-q827-836c; glob 13 also brings
+  # minimatch 10 with GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). The plugin only calls globSync,
+  # which glob 14 keeps. Remove once the plugin depends on glob >=14.0.6.
+  "@joshwooding/vite-plugin-react-docgen-typescript>glob": ^14.0.6
