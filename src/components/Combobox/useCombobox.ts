@@ -15,6 +15,7 @@ type UseComboboxOptions = {
   onValueChange?: (value: string, option?: ComboboxOption) => void;
   options: readonly ComboboxOption[];
   readOnly?: boolean;
+  shouldFilter?: boolean;
   value?: string;
 };
 
@@ -38,6 +39,7 @@ export function useCombobox({
   onValueChange,
   options,
   readOnly = false,
+  shouldFilter = true,
   value,
 }: UseComboboxOptions): UseComboboxReturn {
   const [internalValue, setInternalValue] = useState(defaultValue);
@@ -50,8 +52,11 @@ export function useCombobox({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const filteredOptions = useMemo(
-    () => getFilteredOptions(options, inputValue, selectedOption?.label),
-    [inputValue, options, selectedOption?.label],
+    () =>
+      shouldFilter
+        ? getFilteredOptions(options, inputValue, selectedOption?.label)
+        : options,
+    [inputValue, options, selectedOption?.label, shouldFilter],
   );
 
   const updateValue = useCallback(

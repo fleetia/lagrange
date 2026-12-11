@@ -54,6 +54,33 @@ describe('Combobox', () => {
     expect(handleValueChange).toHaveBeenLastCalledWith('transit', OPTIONS[1]);
   });
 
+  it('keeps caller-ranked options when filtering is turned off', () => {
+    const handleValueChange = vi.fn();
+    render(
+      <Combobox
+        aria-label="카테고리"
+        onValueChange={handleValueChange}
+        options={OPTIONS.slice(0, 2)}
+        shouldFilter={false}
+      />,
+    );
+
+    const input = screen.getByRole('combobox', { name: '카테고리' });
+    fireEvent.focus(input);
+    fireEvent.change(input, {
+      target: { value: 'https://transit.example.com' },
+    });
+
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+    expect(input.hasAttribute('shouldFilter')).toBe(false);
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(handleValueChange).toHaveBeenLastCalledWith('transit', OPTIONS[1]);
+  });
+
   it('skips disabled options during arrow navigation', () => {
     render(<Combobox aria-label="계좌" options={OPTIONS} />);
     const input = screen.getByRole('combobox', { name: '계좌' });
