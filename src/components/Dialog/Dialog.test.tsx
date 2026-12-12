@@ -319,6 +319,69 @@ describe('Dialog confirmation composition', () => {
 });
 
 describe('Dialog editor integration', () => {
+  it.each([
+    ['explicit', { preventScroll: true }],
+    ['fallback', { preventScroll: true }],
+    ['explicit', undefined],
+    ['fallback', undefined],
+  ] as const)(
+    'uses %s restoration with the latest focus options %j on close and open unmount',
+    (kind, options) => {
+      const trigger = document.createElement('button');
+      const target = document.createElement(
+        kind === 'explicit' ? 'textarea' : 'div',
+      );
+      document.body.append(trigger, target);
+      trigger.focus();
+      const targetFocus = vi.spyOn(target, 'focus');
+      if (kind === 'fallback') {
+        targetFocus.mockImplementation(() => {});
+      }
+      const fallbackFocus = vi.spyOn(trigger, 'focus');
+      const renderDialog = (
+        isOpen: boolean,
+        returnFocusOptions: FocusOptions | undefined,
+      ): ReactElement => (
+        <Dialog
+          title="Editor sheet"
+          isOpen={isOpen}
+          returnFocus={() => target}
+          returnFocusOptions={returnFocusOptions}
+          onOpenChange={() => {}}
+        >
+          <input aria-label="Draft" />
+        </Dialog>
+      );
+      const { rerender, unmount } = render(
+        renderDialog(true, { preventScroll: false }),
+      );
+      const expectedCalls = options === undefined ? [[]] : [[options]];
+      const expectedFallbackCalls = kind === 'fallback' ? expectedCalls : [];
+      const expectedTarget = kind === 'explicit' ? target : trigger;
+
+      screen.getByRole('textbox', { name: 'Draft' }).focus();
+      rerender(renderDialog(false, options));
+      expect(targetFocus.mock.calls).toEqual(expectedCalls);
+      expect(fallbackFocus.mock.calls).toEqual(expectedFallbackCalls);
+      expect(document.activeElement).toBe(expectedTarget);
+
+      trigger.focus();
+      rerender(renderDialog(true, { preventScroll: false }));
+      screen.getByRole('textbox', { name: 'Draft' }).focus();
+      targetFocus.mockClear();
+      fallbackFocus.mockClear();
+      rerender(renderDialog(true, options));
+      expect(targetFocus).not.toHaveBeenCalled();
+      expect(fallbackFocus).not.toHaveBeenCalled();
+      unmount();
+      expect(targetFocus.mock.calls).toEqual(expectedCalls);
+      expect(fallbackFocus.mock.calls).toEqual(expectedFallbackCalls);
+      expect(document.activeElement).toBe(expectedTarget);
+      trigger.remove();
+      target.remove();
+    },
+  );
+
   it('resolves explicit return focus after the native dialog closes and on unmount', () => {
     const target = document.createElement('textarea');
     document.body.append(target);

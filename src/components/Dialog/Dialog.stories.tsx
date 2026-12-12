@@ -110,6 +110,15 @@ const meta = {
   },
   tags: ['autodocs'],
   argTypes: {
+    returnFocusOptions: {
+      control: 'object',
+      description:
+        'FocusOptions passed to the return target and fallback on close or open unmount. Omit to preserve the default focus behavior.',
+      table: {
+        type: { summary: 'FocusOptions' },
+        defaultValue: { summary: 'undefined' },
+      },
+    },
     size: {
       control: 'select',
       options: ['small', 'medium', 'large'],

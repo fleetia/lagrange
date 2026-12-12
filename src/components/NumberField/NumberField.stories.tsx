@@ -1,13 +1,14 @@
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 
 import { ThemeRoot } from '../../theme/ThemeRoot';
+import { Button } from '../Button/Button';
 import { FormField } from '../FormField/FormField';
 import { Stack } from '../Layout/Layout';
 import { Text } from '../Typography/Typography';
-import { NumberField } from './NumberField';
+import { NumberField, type NumberFieldHandle } from './NumberField';
 
 const meta = {
   title: 'Components/Input/NumberField',
@@ -18,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Editing 중에는 raw numeric string을 보존하고 blur 뒤 읽기 쉬운 숫자로 format하는 FormField-compatible input입니다. Prefix와 suffix는 값과 분리해 표시합니다.',
+          '편집 중에는 숫자 문자열을 보존하고 blur 뒤 포맷합니다. stepping은 role과 무관하게 기본 off이며 spinbutton에는 stepping을 함께 지정합니다. 방향키는 한 단계, Page 키는 10단계이고 Shift 조합은 모두 기존 편집 동작을 유지합니다. stepValidation="none"은 배수 검증만 끄고 소수를 정확히 더합니다. onDraftChange는 숫자·null·종료 시 undefined를 알리며 commitRef는 포커스 이동 없이 확정·취소합니다.',
       },
     },
   },
@@ -225,5 +226,137 @@ export const ResetAndValidation: Story = {
     await userEvent.clear(input);
     await userEvent.type(input, '14{Enter}');
     await expect(input).toHaveValue('14');
+  },
+};
+
+function SteppingExample(): ReactElement {
+  const [value, setValue] = useState('10.25');
+  const [draft, setDraft] = useState<number | null | undefined>(undefined);
+  const [reason, setReason] = useState('아직 확정하지 않음');
+  const [error, setError] = useState('');
+  return (
+    <ThemeRoot>
+      <FormField
+        label="크기"
+        error={error}
+        description="0–72 pt. 방향키 0.1, Page 키 1, Shift 조합은 기존 편집 동작. 직접 입력은 10.25도 허용합니다."
+      >
+        <NumberField
+          value={value}
+          min={0}
+          max={72}
+          step={0.1}
+          stepValidation="none"
+          stepping
+          role="spinbutton"
+          suffix="pt"
+          onDraftChange={setDraft}
+          onRawValueChange={() => setError('')}
+          onCommit={(next, details) => {
+            setValue(next === null ? '' : String(next));
+            setReason(details.reason);
+            setError('');
+          }}
+          onCommitError={(_raw, message) =>
+            setError(message ?? '0–72 pt를 입력하세요.')
+          }
+        />
+      </FormField>
+      <Text as="p">
+        초안:{' '}
+        {draft === undefined
+          ? '없음'
+          : draft === null
+            ? '유효하지 않음'
+            : draft}{' '}
+        / 확정: {value} / 사유: {reason}
+      </Text>
+    </ThemeRoot>
+  );
+}
+
+export const KeyboardStepping: Story = {
+  render: SteppingExample,
+  play: async ({ canvas, userEvent }): Promise<void> => {
+    const input = canvas.getByRole('spinbutton', { name: '크기' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(input).toHaveValue('10.35');
+    await expect(input).toHaveAttribute('aria-valuenow', '10.35');
+    await userEvent.keyboard('{Shift>}{ArrowDown}{PageUp}{PageDown}{/Shift}');
+    await expect(input).toHaveValue('10.35');
+    await userEvent.keyboard('{PageUp}');
+    await expect(input).toHaveValue('11.35');
+    await userEvent.clear(input);
+    await userEvent.type(input, '10.25');
+    await expect(
+      canvas.getByText('초안: 10.25 / 확정: 11.35 / 사유: step'),
+    ).toBeVisible();
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('10.25');
+    await expect(
+      canvas.getByText('초안: 없음 / 확정: 10.25 / 사유: enter'),
+    ).toBeVisible();
+    await userEvent.keyboard('{End}');
+    await expect(input).toHaveValue('72');
+  },
+};
+
+function DraftControlsExample(): ReactElement {
+  const controls = useRef<NumberFieldHandle>(null);
+  const [value, setValue] = useState('12');
+  const [reason, setReason] = useState('없음');
+  return (
+    <ThemeRoot>
+      <FormField
+        label="문단 간격"
+        description="단추가 포커스를 유지해도 초안을 확정하거나 버립니다."
+      >
+        <NumberField
+          value={value}
+          commitRef={controls}
+          suffix="pt"
+          onCommit={(next, details) => {
+            setValue(next === null ? '' : String(next));
+            setReason(details.reason);
+          }}
+        />
+      </FormField>
+      <Button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          controls.current?.commit();
+        }}
+      >
+        확정
+      </Button>
+      <Button
+        type="button"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => controls.current?.cancel()}
+      >
+        초안 버리기
+      </Button>
+      <Text as="p">확정 사유: {reason}</Text>
+    </ThemeRoot>
+  );
+}
+
+export const ExplicitDraftControls: Story = {
+  render: DraftControlsExample,
+  play: async ({ canvas, userEvent }): Promise<void> => {
+    const input = canvas.getByRole('textbox', { name: '문단 간격' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '14.25');
+    await userEvent.click(canvas.getByRole('button', { name: '확정' }));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue('14.25');
+    await expect(canvas.getByText('확정 사유: imperative')).toBeVisible();
+    await userEvent.clear(input);
+    await userEvent.type(input, '16');
+    await userEvent.click(canvas.getByRole('button', { name: '초안 버리기' }));
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue('14.25');
   },
 };

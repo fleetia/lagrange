@@ -34,6 +34,7 @@ export type DialogProps = Omit<
   closeOnBackdropClick?: boolean;
   showCloseButton?: boolean;
   returnFocus?: DialogReturnFocus;
+  returnFocusOptions?: FocusOptions;
   position?: 'center' | 'top';
   footer?: ReactNode;
   initialFocusRef?: RefObject<HTMLElement | null>;
@@ -68,6 +69,7 @@ function closeDialog(
 function restoreFocus(
   target: DialogReturnFocus | undefined,
   fallback: HTMLElement | null,
+  options: FocusOptions | undefined,
 ): void {
   const element = typeof target === 'function' ? target() : target;
   const resolved = element && 'current' in element ? element.current : element;
@@ -77,7 +79,11 @@ function restoreFocus(
       !candidate.closest('[inert],[hidden]') &&
       !candidate.matches(':disabled,[aria-disabled="true"]')
     ) {
-      candidate.focus();
+      if (options === undefined) {
+        candidate.focus();
+      } else {
+        candidate.focus(options);
+      }
       if (document.activeElement === candidate) {
         return;
       }
@@ -97,6 +103,7 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
       closeOnBackdropClick = true,
       showCloseButton = true,
       returnFocus,
+      returnFocusOptions,
       position = 'center',
       footer,
       initialFocusRef,
@@ -125,10 +132,12 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
     const composingRef = useRef<HTMLElement | null>(null);
     const blockedEscapeRef = useRef(false);
     const returnFocusRef = useRef(returnFocus);
+    const returnFocusOptionsRef = useRef(returnFocusOptions);
 
     useEffect(() => {
       returnFocusRef.current = returnFocus;
-    }, [returnFocus]);
+      returnFocusOptionsRef.current = returnFocusOptions;
+    }, [returnFocus, returnFocusOptions]);
     const titleId = `lagrange-dialog-${useId()}-title`;
 
     useBodyScrollLock(dialogRef, isOpen);
@@ -172,7 +181,11 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
       }
 
       if (wasOpenRef.current) {
-        restoreFocus(returnFocusRef.current, previouslyFocusedRef.current);
+        restoreFocus(
+          returnFocusRef.current,
+          previouslyFocusedRef.current,
+          returnFocusOptionsRef.current,
+        );
       }
 
       wasOpenRef.current = false;
@@ -188,7 +201,11 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
         }
 
         if (wasOpenRef.current) {
-          restoreFocus(returnFocusRef.current, previouslyFocusedRef.current);
+          restoreFocus(
+            returnFocusRef.current,
+            previouslyFocusedRef.current,
+            returnFocusOptionsRef.current,
+          );
         }
 
         wasOpenRef.current = false;

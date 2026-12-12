@@ -19,6 +19,7 @@ Lagrange를 편집기·설정 패널에 넣을 때 필요한 공개 API와 기�
 | API                    | 기본값                   | 동작                                                                                                                                                                                              |
 | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `returnFocus`          | 열기 직전 active element | HTMLElement, ref 또는 `() => HTMLElement \| null`. 닫힌 후 대상에 focus합니다. null·분리·disabled·inert 대상이거나 focus할 수 없으면 열기 직전 요소로 폴백합니다. 열린 채 unmount에도 적용합니다. |
+| `returnFocusOptions`   | 없음                     | `FocusOptions`를 복귀 대상과 폴백 요소의 `focus()`에 그대로 전달합니다. 닫기·열린 채 unmount 시 최신 값을 사용하며, 생략하면 1.0.0처럼 인자 없이 호출합니다.                                      |
 | `showCloseButton`      | `true`                   | 머리의 닫기 버튼을 표시합니다. `false`일 때 소비자가 닫는 경로를 제공해야 합니다.                                                                                                                 |
 | `closeOnEscape`        | `true`                   | native cancel이 닫힘을 요청할지 정합니다. 기존 `onCancel(event.preventDefault())`도 지원합니다.                                                                                                   |
 | `closeOnBackdropClick` | `true`                   | backdrop 클릭이 닫힘을 요청할지 정합니다.                                                                                                                                                         |
@@ -33,6 +34,7 @@ IME 조합 중 Escape와 keyCode 229는 닫기로 처리하지 않습니다. `cl
   isOpen={open}
   onOpenChange={setOpen}
   returnFocus={editorRef}
+  returnFocusOptions={{ preventScroll: true }}
   showCloseButton={false}
   closeOnEscape={false}
   closeOnBackdropClick={false}
@@ -239,9 +241,9 @@ const targetColumn: DataGridColumn<Setting> = {
 
 기존 `onRawValueChange` 전용 사용은 문자열 정규화와 `formatOnBlur=true` 동작을 유지합니다. `suffix`·`prefix`는 기존 API이며, 입력은 tabular 숫자·스핀 버튼 없는 text input입니다. 기존 정렬을 유지하고 `onCommit` 모드에서만 논리 끝 정렬을 적용합니다.
 
-`onCommit`을 제공하면 편집 중에는 원문 문자열을 유지합니다. `onRawValueChange`와 `onChange`도 편집 중 정규화하지 않은 원문을 받습니다. 거부 후 복귀는 입력 이벤트가 아니므로 이 callback들을 다시 호출하지 않습니다. blur 또는 조합 중이 아닌 Enter에서 변경된 draft를 확정하고 유효한 숫자만 `onCommit(number)`에 전달합니다. 선택 입력의 빈 문자열은 `null`, required 입력의 빈 문자열은 오류입니다. Enter 확정 직후 blur로 같은 변경을 중복 통지하지 않습니다. pending draft가 있는 Enter만 기본 제출을 막습니다(거부된 draft도 포함). 변경 없는 Enter는 form의 암시적 제출을 허용합니다. `1,000.50` 같은 정상적인 천 단위 쉼표는 붙여 넣을 수 있고 잘못 묶인 `10,00`은 거부합니다.
+`onCommit`을 제공하면 편집 중에는 원문 문자열을 유지합니다. `onRawValueChange`와 `onChange`도 편집 중 정규화하지 않은 원문을 받습니다. 거부 후 복귀는 입력 이벤트가 아니므로 이 callback들을 다시 호출하지 않습니다. blur 또는 조합 중이 아닌 Enter에서 변경된 draft를 확정하고 유효한 숫자를 `onCommit(number, { reason })`에 전달합니다. opt-in한 키보드 증감은 초안을 남겨 두지 않고 즉시 확정합니다. 선택 입력의 빈 문자열은 `null`, required 입력의 빈 문자열은 오류입니다. Enter 확정 직후 blur로 같은 변경을 중복 통지하지 않습니다. pending draft가 있는 Enter만 기본 제출을 막습니다(거부된 draft도 포함). 변경 없는 Enter는 form의 암시적 제출을 허용합니다. `1,000.50` 같은 정상적인 천 단위 쉼표는 붙여 넣을 수 있고 잘못 묶인 `10,00`은 거부합니다.
 
-`min`·`max`는 포함 범위이고 `step`은 min 또는 0을 기준으로 검사합니다. 생략한 step과 `step="any"`는 배수를 검사하지 않습니다. 불완전한 숫자, 범위·step 위반, 허용하지 않은 음수는 확정하지 않고 마지막 확정값으로 돌아갑니다. 이때 `aria-invalid`와 invalid 스타일을 켜고 `onCommitError(rawString)`을 호출합니다. 내부 오류는 거부 직후부터 다음 입력·blur·외부 value 변경까지 유지합니다. blur에서 거부하면 `onCommitError`로 알린 뒤 필드를 떠났으므로 내부 오류를 남기지 않습니다. 외부 `isInvalid`·FormField 오류는 소비자가 해제합니다. controlled `value`가 바뀌면 편집 대상이 바뀐 것으로 보고 draft·오류·미확정 변경을 버립니다. 변경 없이 blur해도 draft를 지우고 `formatOnBlur` 표시로 돌아갑니다.
+`min`·`max`는 포함 범위입니다. `stepValidation="multiple"`이 기본값이며, 이때 `step`은 min 또는 0을 기준으로 배수를 검사합니다. 생략한 step과 `step="any"`는 배수를 검사하지 않습니다. 1.0.0과 같이 min/max 비교에는 전달한 값을 숫자로 변환해 사용하고, min이 NaN·±Infinity이면 step 배수 검사를 건너뜁니다. 예를 들어 `min={NaN} step={5}`는 12를 허용하지만 `min={Infinity}`는 유한한 입력을 min 위반으로 거부합니다. `stepValidation="none"`은 이 배수 검사만 끄므로 `step={0.1}`인 칸에도 `10.25`를 입력할 수 있습니다. 범위·숫자 형식·required·음수 허용·사용자 validate 검사는 그대로 적용합니다. 불완전한 숫자, 범위·step 위반, 허용하지 않은 음수는 확정하지 않고 마지막 확정값으로 돌아갑니다. 이때 `aria-invalid`와 invalid 스타일을 켜고 `onCommitError(rawString, undefined, { kind })`를 호출합니다. 내장 검증 실패의 두 번째 인자는 1.0.0처럼 `undefined`이며, 영어 오류 문구를 생성하지 않습니다. 세 번째 인자의 `kind`는 `required`, `format`, `min`, `max`, `step`, `negative`, `validate` 중 하나입니다. 내부 오류는 거부 직후부터 다음 입력·blur·외부 value 변경까지 유지합니다. blur에서 거부하면 `onCommitError`로 알린 뒤 필드를 떠났으므로 내부 오류를 남기지 않습니다. 외부 `isInvalid`·FormField 오류는 소비자가 해제합니다. controlled `value`가 바뀌면 편집 대상이 바뀐 것으로 보고 draft·오류·미확정 변경을 버립니다. 변경 없이 blur해도 draft를 지우고 `formatOnBlur` 표시로 돌아갑니다.
 
 ```tsx
 <NumberField
@@ -257,9 +259,9 @@ const targetColumn: DataGridColumn<Setting> = {
 
 이 모드의 callback은 JavaScript number를 사용합니다. 정수 정밀도를 보존해야 하는 금액·식별자처럼 number 범위를 넘는 값에는 기존 문자열 API를 유지합니다. 제출되는 이름 값은 확정된 raw 값입니다. `onCommit` 모드에서 `onRawValueChange`나 `onChange`로 받은 초안을 `value`에 매 입력마다 반영하면 안 됩니다. 외부 `value` 변경은 편집 대상 교체로 취급해 pending을 지우므로 확정 callback이 호출되지 않습니다. `value`에는 마지막 확정값을 유지하고 `onCommit`에서만 갱신하세요. 입력마다 controlled 값을 갱신해야 한다면 `onCommit` 없는 기존 문자열 모드를 사용합니다.
 
-`resetKey?: string | number`를 바꾸면 `onCommit` 모드의 미확정 초안과 내부 오류를 버립니다. controlled 입력은 현재 `value`, uncontrolled 입력은 마지막 확정값으로 돌아가며 DOM input과 포커스를 유지합니다. 기본값은 생략이며 자동 초기화하지 않습니다. `onCommit`, `onRawValueChange`, `onChange`를 호출하지 않고 pending commit도 지우므로 직후 blur로 버린 값을 확정하지 않습니다. 외부 FormField 오류는 소비자가 함께 해제합니다. 기존 ref는 계속 `HTMLInputElement`입니다.
+`resetKey?: string | number`를 바꾸면 `onCommit` 모드의 미확정 초안·증감의 낙관적 표시·내부 오류를 버립니다. controlled 입력은 현재 `value`, uncontrolled 입력은 마지막 확정값으로 돌아가며 DOM input과 포커스를 유지합니다. 기본값은 생략이며 자동 초기화하지 않습니다. `onCommit`, `onRawValueChange`, `onChange`를 호출하지 않고 pending commit도 지우므로 직후 blur로 버린 값을 확정하지 않습니다. 외부 FormField 오류는 소비자가 함께 해제합니다. 기존 ref는 계속 `HTMLInputElement`입니다.
 
-`validate?: (value: number, raw: string) => string | undefined | null`은 내장 숫자·min/max/step 검사를 통과한 비어 있지 않은 초안에만 실행됩니다. 두 번째 인자는 공백·쉼표를 포함한 입력 원문입니다. 문자열을 반환하면 빈 문자열도 거부로 취급하고, 내장 오류와 같은 경로로 invalid 표시·이전 값 복원을 수행하며 `onCommitError(raw, message)`를 호출합니다. `null`·`undefined`는 수락이고 선택 입력의 빈 값은 기존처럼 `null`로 확정됩니다. 내장 오류는 기존 `onCommitError(raw)` 호출을 유지하므로 한 인자 callback도 그대로 사용할 수 있습니다. `onCommit`이 없으면 `validate`를 실행하지 않습니다. `validate`가 예외를 던지면 그대로 전파하며 초안과 pending 상태를 보존합니다. 소비자가 예외 원인을 해결한 뒤 Enter·blur로 다시 확정할 수 있습니다.
+`validate?: (value: number, raw: string) => string | undefined | null`은 내장 숫자·min/max/step 검사를 통과한 비어 있지 않은 초안에만 실행됩니다. 두 번째 인자는 공백·쉼표를 포함한 입력 원문입니다. 문자열을 반환하면 빈 문자열도 거부로 취급하고, 내장 오류와 같은 경로로 invalid 표시·이전 값 복원을 수행하며 `onCommitError(raw, message)`를 호출합니다. `null`·`undefined`는 수락이고 선택 입력의 빈 값은 기존처럼 `null`로 확정됩니다. 내장 오류는 기존 `onCommitError(raw)` 계약처럼 메시지를 전달하지 않으므로 한 인자 callback도 그대로 사용할 수 있습니다. 실패 종류만 선택적 세 번째 인자로 추가합니다. 사용자 `validate`의 문자열은 기존처럼 두 번째 인자로 전달하고, 세 번째 인자는 `{ kind: 'validate' }`입니다. `onDraftChange`를 연결하면 같은 검증을 입력 중에도 실행하므로 `validate`는 부수 효과 없는 함수여야 합니다. `onCommit`이 없으면 `validate`를 실행하지 않습니다. `validate`가 예외를 던지면 그대로 전파하며 직접 입력한 초안과 pending 상태를 보존합니다. 소비자가 예외 원인을 해결한 뒤 Enter·blur로 다시 확정할 수 있습니다. 즉시 증감 중의 예외는 표시값으로 복귀하고 증감 후보를 버립니다. 보이지 않는 후보가 이후 blur에서 확정되지는 않습니다.
 
 ```tsx
 <NumberField
@@ -272,6 +274,102 @@ const targetColumn: DataGridColumn<Setting> = {
 ```
 
 같은 `value`로 되돌리려면 input의 React `key`를 바꾸는 대신 `resetVersion`을 증가시킵니다. `NumberField/ResetAndValidation`은 Esc로 초안을 버리면서 포커스를 유지하는 예제입니다.
+
+### 증감과 확정 사유
+
+키보드 증감은 opt-in입니다. `stepping`을 지정하지 않은 1.0.0 소비자는 기존 키 동작을 유지합니다. 이미 `role="spinbutton"`을 사용하던 필드도 역할만으로 증감을 켜지 않습니다. 패키지 안의 ColorPicker 채널 입력도 증감을 켜지 않습니다.
+
+| API              | 타입                                                                               | 기본값       | 동작                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------- | ------------ | -------------------------------------------------------------------------- |
+| `stepping`       | `boolean`                                                                          | `false`      | 키보드 증감을 켭니다. role과 무관하게 명시해야 합니다.                     |
+| `stepValidation` | `'multiple' \| 'none'`                                                             | `'multiple'` | `'none'`이면 step 배수 검사만 끕니다.                                      |
+| `onCommit`       | `(value: number \| null, details: NumberFieldCommitDetails) => void`               | 생략         | 사유는 `'step'`, `'enter'`, `'blur'`, `'imperative'`입니다.                |
+| `onCommitError`  | `(raw: string, message?: string, details?: NumberFieldCommitErrorDetails) => void` | 생략         | 내장 실패의 message는 `undefined`, 사용자 검증 실패는 기존 문자열입니다.   |
+| `onDraftChange`  | `(value: number \| null \| undefined) => void`                                     | 생략         | 숫자 초안, 유효하지 않은 초안, 초안 종료를 구분합니다.                     |
+| `commitRef`      | `Ref<NumberFieldHandle>`                                                           | 생략         | `commit(): boolean`, `cancel(): void`, `hasDraft(): boolean`을 제공합니다. |
+
+stepping을 켜면 ArrowUp·ArrowDown은 한 단계, PageUp·PageDown은 10단계 증감합니다. Shift·Ctrl·Alt·Meta가 포함된 모든 증감 키 조합과 좌우 방향키는 가로채지 않습니다. Shift+PageUp/PageDown도 기존 텍스트 편집 동작을 유지합니다. Home·End는 대응하는 유한한 min·max가 있을 때만 범위의 첫 값·마지막 값으로 이동합니다. 증감 계산에서는 NaN·±Infinity 경계를 없는 것으로 취급합니다. 직접 입력과 확정의 검증은 앞 절의 1.0.0 규칙을 유지합니다.
+
+`stepValidation="multiple"`은 양의 유한한 `step`을 명시했을 때 min(유한한 값이 없으면 0)을 기준으로 격자를 사용합니다. step을 생략하거나 `"any"`·유효하지 않은 값을 주면 격자에 맞추지 않고 1을 더하거나 뺍니다. 예를 들어 step 없이 `stepping`만 켜면 `10.25`에서 ArrowUp으로 `11.25`가 됩니다. 현재 값이 격자를 벗어나면 진행 방향의 가장 가까운 격자 값으로 이동합니다. 12에서 step 5로 올리면 15, 1.5에서 step 1로 올리면 2, 내리면 1입니다. Page 키는 먼저 격자에 맞춘 뒤 나머지 9단계를 이동합니다. 범위 끝에서도 격자를 유지하므로 min 0, max 10, step 3의 마지막 값은 9입니다. 9에서 ArrowUp·PageUp·End는 값을 바꾸거나 기본 동작을 막지 않습니다.
+
+`stepValidation="none"`은 현재 값과 step의 소수 자릿수를 모두 보존해 정확히 더합니다. `10.25 + 0.1 = 10.35`, `-0.25 - 0.1 = -0.35`이며 결과를 min/max로 제한합니다. 양의 유한한 step만 증감폭으로 사용하고 생략·`"any"`·유효하지 않은 step은 1로 처리합니다. 두 모드 모두 증감 결과를 지수 표기 없이 표시하고 `allowNegative=false`이면 음수로 내려가지 않습니다.
+
+소비자 `onKeyDown`이 먼저 실행되며 `preventDefault()`로 처리를 막을 수 있습니다. onCommit 모드에서는 검증을 통과해 변경값을 확정한 증감 키만 기본 동작을 막고 버블링은 유지합니다. 경계에서 더 이동할 곳이 없거나 validate가 후보를 거부하면 기본 동작을 막지 않습니다. IME 조합 중, readOnly, disabled와 비활성 fieldset 안에서는 증감하지 않습니다. 편집 후 readOnly·disabled로 바뀌어도 Enter·blur 확정은 1.0.0 동작을 유지하며, Enter는 native `isComposing` 또는 keyCode 229일 때 확정하지 않고 blur는 확정합니다. compositionend 없이 blur가 와도 조합 상태를 해제합니다.
+
+Toolbar 안에서 stepping을 켠 NumberField는 세로 방향키를 필드 증감에 사용합니다. Toolbar는 입력을 복합 컨트롤로 취급하므로 그 방향키로 다른 도구에 포커스를 옮기지 않습니다. 필드를 벗어날 때는 Tab을 사용합니다. stepping을 끄면 NumberField가 방향키를 가로채지 않습니다.
+
+증감 기준은 현재 화면의 숫자입니다. 빈 값·불완전한 값이면 마지막 확정 숫자, 그것도 없으면 유한한 min 또는 0에서 시작합니다. onCommit 모드의 미확정 숫자 초안은 이 대체값으로 기억하지 않습니다. 외부 value 교체·resetKey 변경 때 이전 레코드의 대체값을 지우고 새 원본 값으로 시작합니다. onCommit 모드에서는 `{ reason: 'step' }`으로 즉시 확정하고 Enter·blur가 같은 후보를 다시 확정하지 않습니다. controlled 필드도 현재 표시값에서 매번 증감하고 onCommit을 호출하며, 이전 요청값과의 중복을 제거하지 않습니다. 확정한 값을 화면에 낙관적으로 표시하고 `value` prop 변경·resetKey 변경·재포커스 때 prop 값으로 맞춥니다. 같은 value를 유지하며 저장을 거부하는 부모는 기존 계약대로 resetKey를 바꿔 되돌립니다. 되돌린 뒤 같은 값으로 다시 증감할 수 있습니다. 비동기 응답 순서와 저장 중복 처리는 소비 앱이 소유합니다. 사용자 `validate`가 후보를 거부하면 다음 격자로 건너뛰지 않고 오류를 통지한 뒤 표시값으로 복귀합니다. 이 증감 롤백은 내부 `aria-invalid`를 남기지 않습니다. 직접 입력을 거부한 경우의 오류 유지 기간은 앞 절의 1.0.0 계약을 따릅니다.
+
+onCommit 없는 문자열 모드의 증감은 입력 이벤트를 통해 기존 `onChange`와 `onRawValueChange`에 모두 전달됩니다. controlled 소비자는 어느 callback에서든 value를 갱신할 수 있습니다. onCommit 모드의 성공한 증감은 `onRawValueChange`에도 문자열로 알립니다. 증감 기능은 JavaScript number 범위에 해당하며 큰 식별자·금액의 원문 보존은 기존 문자열 입력 API를 사용합니다.
+
+기존 한 인자 `onCommit` callback은 그대로 호환됩니다. 선택적 두 번째 매개변수를 가진 기존 콜백 `(value, silent = false)`에는 기본값 대신 `{ reason }` 객체가 전달됩니다. 두 번째 인자를 다른 의미로 사용하던 함수는 `(value) => legacyCommit(value)`처럼 감싸거나 새 사유 인자에 맞게 수정해야 합니다. 또한 `NumberFieldProps['onCommit']` 타입을 받아 callback을 직접 호출하는 래퍼는 두 번째 인자 `{ reason }`을 함께 넘겨야 합니다.
+
+은하처럼 undo를 묶으려면 `reason === 'step'`인 연속 변경에 같은 gesture ID를 쓰고 다른 확정 사유나 blur에서 묶음을 끝낼 수 있습니다. 초안 없는 Enter는 기존처럼 확정 callback을 호출하지 않으므로, 그 Enter도 묶음 종료로 쓰려면 소비자의 onKeyDown에서 조합 여부를 확인해 처리합니다. 비동기 저장의 요청 순서·실패 복원·gesture ID 발급은 소비 앱이 소유합니다.
+
+### 접근성과 입력 중 알림
+
+[WAI-ARIA APG Spinbutton pattern](https://www.w3.org/WAI/ARIA/apg/patterns/spinbutton/)의 편집 가능한 숫자 입력은 text input에 `role="spinbutton"`을 지정하고 방향키 증감과 `aria-valuenow`·`aria-valuemin`·`aria-valuemax`를 제공하는 구성에 해당합니다. NumberField는 이 역할을 opt-in으로 둡니다. 기본 역할을 바꾸면 기존 `getByRole('textbox')`와 보조 기술의 탐색 방식이 달라지기 때문입니다. opt-in 사용처는 `getByRole('spinbutton')`으로 조회하며 FormField 또는 aria-label로 이름을 제공합니다. 시각적인 스핀 단추를 추가하지 않습니다.
+
+`role="spinbutton"`은 `stepping`과 함께 사용합니다. 역할만 지정하면 기존 키 동작을 보존하며, 자동 aria-valuenow/min/max/valuetext도 `stepping`이 켜진 spinbutton에만 제공합니다. 소비자가 명시한 ARIA 속성은 그대로 전달됩니다.
+
+aria-valuenow는 화면의 숫자를 나타내며 빈 값·불완전한 입력에는 생략합니다. min/max가 없거나 유한한 수가 아니면 해당 ARIA 경계를 생략하되, `allowNegative=false`이면 aria-valuemin을 최소 0으로 둡니다. aria-valuetext는 지수 표기 없는 숫자에 화면에 표시되는 문자열·숫자 suffix를 단위로 붙입니다(예: `12 pt`). `suffix={0}`은 1.0.0의 화면 표시와 같이 단위를 생략합니다. ReactNode로 그린 단위에는 소비자가 읽을 수 있는 `aria-valuetext`를 직접 제공하세요. 명시적인 aria-valuetext가 자동 생성값보다 우선합니다.
+
+`onDraftChange`는 onCommit 모드에서 숫자 형식·범위·배수·validate를 통과한 초안만 number로 전달합니다. 빈 값·오류·IME 조합 중에는 null, 확정·취소·resetKey·외부 value 교체·검증 거부·언마운트로 초안이 끝나면 undefined입니다. 언마운트 알림은 microtask에서 실제 언마운트를 확인한 뒤 보내므로 StrictMode의 effect 재실행으로 종료를 잘못 알리지 않습니다. 숫자로 같은 값과 연속 null·undefined는 중복 통지하지 않습니다. IME 조합 종료 시 초안이 남아 있으면 최종 문자열을 다시 평가합니다. 초안 없는 순수 증감은 onDraftChange를 호출하지 않습니다. 초안에서 증감하면 종료 알림만 보내고 숫자 초안 알림을 다시 보내지 않습니다. null과 undefined를 구분하면 소비자가 별도 파서나 롤백 감지 없이 미리보기를 걷을 수 있습니다.
+
+```tsx
+const [preview, setPreview] = useState<number | null | undefined>(undefined);
+// undefined: 초안 없음, null: 유효하지 않은 초안, number: 미리보기
+
+<NumberField
+  value={size}
+  stepping
+  step={0.1}
+  stepValidation="none"
+  role="spinbutton"
+  onDraftChange={setPreview}
+  onCommit={(next, { reason }) => {
+    setSize(next === null ? '' : String(next));
+    applySize(next, reason);
+  }}
+/>;
+```
+
+onDraftChange의 값을 onCommit 모드의 `value`에 그대로 연결하지 마세요. value는 마지막 확정값이고 preview는 별도 상태입니다. 은하의 `live` 저장처럼 입력 중에도 서버에 보내야 한다면 저장·미리보기 상태와 필드의 확정값을 분리하고, 되돌리기·비동기 응답 충돌 정책을 소비 앱에 유지합니다.
+
+### blur 없이 초안 확정하기
+
+`commitRef.current.commit()`은 최신 초안을 동기적으로 검증하고 성공하면 `{ reason: 'imperative' }`으로 확정합니다. 유효하지 않으면 이전 값으로 돌아가 오류를 알리고 false를 반환합니다. 편집이 차단됐거나 IME 조합 중이면 미확정 상태를 유지한 채 false를 반환합니다. 확정할 초안이 없거나 onCommit이 없으면 callback 없이 true입니다. 같은 초안에 여러 번 호출하거나 바로 blur해도 중복 확정하지 않습니다.
+
+`cancel()`은 초안·내부 오류·미확정 표시를 버리고 현재 확정값으로 돌아갑니다. `hasDraft()`는 아직 확정·취소하지 않은 입력이 있는지를 반환하며, 유효성이나 이전 값과의 수치 차이를 나타내지는 않습니다. 핸들은 컴포넌트 수명 동안 같은 객체이며 최신 props와 초안으로 동작합니다. 언마운트 뒤 보관한 핸들을 호출해도 callback이나 상태 변경은 없고 commit·hasDraft는 false를 반환합니다. 세 메서드는 포커스를 옮기지 않습니다. 기존 `resetKey`도 유지하며 편집 대상 교체에는 계속 사용할 수 있습니다.
+
+```tsx
+const number = useRef<NumberFieldHandle>(null);
+
+<NumberField
+  commitRef={number}
+  value={size}
+  onCommit={(next) => setSize(next === null ? '' : String(next))}
+/>;
+
+// pointerdown에서 닫는 팝오버도 제거 전에 호출합니다.
+function closePanel(): void {
+  if (number.current?.commit() === false) return;
+  setOpen(false);
+}
+
+// mousedown preventDefault 단추도 blur 없이 확정할 수 있습니다.
+<Button
+  type="button"
+  onMouseDown={(event) => event.preventDefault()}
+  onClick={closePanel}
+>
+  적용
+</Button>;
+```
+
+취소로 닫는 경로에서는 `cancel()`을 호출합니다. 언마운트 자체는 저장을 뜻하지 않으므로 `commitOnUnmount`는 제공하지 않습니다. effect 정리에서도 확정하지 않아 React StrictMode의 이중 effect와 단순 언마운트가 중복 저장을 만들지 않습니다. commit callback은 동기적으로 호출하지만 React 상태 반영을 즉시 완료한다는 뜻은 아닙니다. 같은 이벤트에서 업데이트된 상태를 읽어 저장해야 한다면 callback의 next 값을 직접 사용하거나 소비 앱에서 필요한 `flushSync` 경계를 유지하세요.
+
+은하 `settings/Controls.tsx`의 방향키 덧셈·반올림·clamp와 `numericValue` 미리보기 파서는 위 API로 대체할 수 있습니다. `commitActiveNumberField()`의 DOM 검색·강제 blur는 필드의 commitRef를 등록해 닫기 전에 호출하는 방식으로 바꿀 수 있습니다. `CharacterDropdowns.tsx`의 비동기 저장 중복 제거와 실패 복원, `ElementStyleFields.tsx`의 gesture ID 관리, 도메인 오류·변경 표시·live 저장 정책은 소비 앱에 남습니다. `NumberField/KeyboardStepping`과 `NumberField/ExplicitDraftControls` Storybook 예제가 새 계약을 보여줍니다.
 
 ## Other controls
 
