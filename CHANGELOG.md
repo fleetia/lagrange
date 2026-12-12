@@ -1,5 +1,11 @@
 # @fleetia/lagrange
 
+## 0.5.0
+
+### Minor Changes
+
+- b6a395c: Add `SegmentedControl` and `Segment`: boxed toggle tabs that switch a view, filter, or period immediately. The selected segment is filled, segments can show a `count`, and the control supports `size="compact"`, `fill`, and disabled segments or groups. Arrow keys, Home, and End move focus and selection together, skipping disabled segments.
+
 ## 0.4.0
 
 ### Minor Changes
