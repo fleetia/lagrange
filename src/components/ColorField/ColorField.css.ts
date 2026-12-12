@@ -17,19 +17,21 @@ export const field = style({
   paddingInline: semanticVars.space.xxs,
   color: componentVars.control.text,
   backgroundColor: 'transparent',
-  borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
+  border: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
   transition: 'background-color 100ms ease, border-color 100ms ease',
   selectors: {
     '&:hover:not([data-disabled="true"])': {
-      borderBottomColor: componentVars.control.hoverBorder,
+      borderColor: componentVars.control.hoverBorder,
     },
     '&:focus-within': {
       backgroundColor: componentVars.control.focusSurface,
-      borderBottomColor: componentVars.control.focusIndicator,
+      outline: `${semanticVars.border.width.hairline} solid ${componentVars.control.focusIndicator}`,
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&[data-invalid="true"]': {
       backgroundColor: componentVars.control.invalidSurface,
-      borderBottomColor: componentVars.control.invalidIndicator,
+      borderColor: componentVars.control.invalidIndicator,
     },
     '&[data-alpha="true"]': {
       height: 'auto',
@@ -56,8 +58,9 @@ export const swatch = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `2px solid ${componentVars.control.focusIndicator}`,
-      outlineOffset: '1px',
+      outline: `${semanticVars.border.width.hairline} solid ${componentVars.control.focusIndicator}`,
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       cursor: 'not-allowed',
@@ -195,4 +198,13 @@ globalStyle(`${alphaRange}:focus-visible::-moz-range-thumb`, {
 
 globalStyle(`${alphaRange}:disabled::-moz-range-thumb`, {
   backgroundColor: componentVars.range.disabledThumb,
+});
+
+globalStyle(`${alphaRange}:focus-visible`, {
+  '@media': {
+    '(forced-colors: active)': {
+      outline: '2px solid Highlight',
+      outlineOffset: '2px',
+    },
+  },
 });

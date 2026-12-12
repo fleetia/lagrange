@@ -26,12 +26,10 @@ export const listOrientation = styleVariants({
   horizontal: {
     flexFlow: 'row wrap',
     alignItems: 'stretch',
-    borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.navigation.separator}`,
   },
   vertical: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    borderInlineEnd: `${semanticVars.border.width.hairline} solid ${componentVars.navigation.separator}`,
   },
 });
 
@@ -46,7 +44,6 @@ export const tab = style({
   color: componentVars.navigation.text,
   backgroundColor: 'transparent',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.navigation.separator}`,
   borderRadius: semanticVars.shape.radius.none,
   fontFamily: semanticVars.typography.family.ui,
   fontSize: semanticVars.typography.size.label,
@@ -73,13 +70,27 @@ export const tab = style({
     },
     '&:focus-visible': {
       backgroundColor: componentVars.navigation.hoverSurface,
-      boxShadow: `inset 0 0 0 ${semanticVars.border.width.hairline} ${semanticVars.color.interaction.focus}`,
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
+    },
+    '&[aria-selected="true"]:focus-visible': {
+      '@media': {
+        '(forced-colors: active)': {
+          outline: '4px double Highlight',
+          outlineOffset: '-4px',
+        },
+      },
     },
     '&[aria-selected="true"]': {
+      '@media': {
+        '(forced-colors: active)': {
+          outline: '2px solid Highlight',
+          outlineOffset: '-2px',
+        },
+      },
       color: componentVars.navigation.selectedText,
       backgroundColor: componentVars.navigation.selectedSurface,
-      borderBottomColor: componentVars.navigation.selectedIndicator,
-      borderBottomStyle: 'solid',
     },
     '&[aria-selected="true"]::before': {
       backgroundColor: componentVars.navigation.selectedIndicator,
@@ -104,8 +115,9 @@ export const panel = style({
       outline: 'none',
     },
     '&:focus-visible': {
-      outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
-      outlineOffset: '-1px',
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
   },
 });

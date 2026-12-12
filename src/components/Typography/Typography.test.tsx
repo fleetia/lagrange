@@ -2,6 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { Heading, Text } from './Typography';
+import * as styles from './Typography.css';
 
 afterEach(cleanup);
 
@@ -31,4 +32,25 @@ describe('Typography', () => {
 
     expect(heading.getAttribute('data-variant')).toBe('display');
   });
+});
+
+it('expresses help and error copy with public text variants', () => {
+  render(
+    <>
+      <Text variant="caption" tone="muted">
+        Help
+      </Text>
+      <Text variant="caption" tone="critical">
+        Error
+      </Text>
+    </>,
+  );
+  expect(screen.getByText('Help').dataset.tone).toBe('muted');
+  expect(screen.getByText('Help').classList.contains(styles.tone.muted)).toBe(
+    true,
+  );
+  expect(
+    screen.getByText('Error').classList.contains(styles.tone.critical),
+  ).toBe(true);
+  expect(screen.getByText('Error').dataset.variant).toBe('caption');
 });

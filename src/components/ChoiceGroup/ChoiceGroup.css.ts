@@ -64,13 +64,11 @@ export const choice = style({
   paddingInlineStart: semanticVars.space.md,
   color: componentVars.choice.text,
   backgroundColor: 'transparent',
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.choice.border}`,
   cursor: 'pointer',
   selectors: {
     '&:hover:not([data-disabled="true"])': {
       color: semanticVars.color.content.accent,
       backgroundColor: componentVars.choice.activeSurface,
-      borderBottomStyle: 'solid',
     },
     '&[data-disabled="true"]': {
       color: componentVars.choice.disabledText,
@@ -109,12 +107,11 @@ globalStyle(`${input}:checked + ${choiceLabel}`, {
 
 globalStyle(`${choice}:has(${input}:checked)`, {
   backgroundColor: componentVars.choice.selectedSurface,
-  borderBottomColor: componentVars.choice.selectedIndicator,
-  borderBottomStyle: 'solid',
 });
 
 globalStyle(`${choice}:has(${input}:focus-visible)`, {
+  outline: `2px solid ${semanticVars.color.content.accent}`,
+  outlineOffset: '-3px',
+  '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
   backgroundColor: componentVars.choice.focusSurface,
-  borderBottomColor: semanticVars.color.interaction.focus,
-  borderBottomStyle: 'solid',
 });

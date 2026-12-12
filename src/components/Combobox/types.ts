@@ -17,6 +17,8 @@ export type ComboboxProps = Omit<
   onInputValueChange?: (inputValue: string) => void;
   onValueChange?: (value: string, option?: ComboboxOption) => void;
   options: readonly ComboboxOption[];
+  openOnFocus?: boolean;
+  selectOnFocus?: boolean;
   /**
    * When false, options are shown in the given order without filtering by the
    * input text. Use it when the caller already searches and ranks the options.

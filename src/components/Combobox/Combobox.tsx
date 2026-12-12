@@ -23,10 +23,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       isInvalid: invalidProp,
       name,
       onFocus,
+      onMouseDown,
+      onMouseUp,
       onInputValueChange,
       onKeyDown,
       onValueChange,
       options,
+      openOnFocus = true,
+      selectOnFocus = false,
       readOnly = false,
       required,
       shouldFilter = true,
@@ -37,6 +41,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
   ): ReactElement => {
     const field = useFormFieldContext();
     const generatedId = useId();
+    const selectAfterMouseUpRef = useRef(false);
     const inputRef = useRef<HTMLInputElement | null>(null);
     const controlId =
       field?.controlId ?? id ?? `lagrange-combobox-${generatedId}`;
@@ -68,6 +73,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
       onInputValueChange,
       onValueChange,
       options,
+      openOnFocus,
       readOnly,
       shouldFilter,
       value,
@@ -104,6 +110,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
         return;
       }
 
+      selectAfterMouseUpRef.current = false;
       close();
     }
 
@@ -112,6 +119,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
 
       if (!event.defaultPrevented) {
         handleFocus();
+        if (selectOnFocus) {
+          event.currentTarget.select();
+        }
       }
     }
 
@@ -149,6 +159,22 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(
             onChange={handleInputChange}
             onFocus={handleInputFocus}
             onKeyDown={handleInputKeyDown}
+            onMouseDown={(event) => {
+              onMouseDown?.(event);
+              selectAfterMouseUpRef.current =
+                !event.defaultPrevented &&
+                selectOnFocus &&
+                event.button === 0 &&
+                document.activeElement !== event.currentTarget;
+            }}
+            onMouseUp={(event) => {
+              onMouseUp?.(event);
+              if (selectAfterMouseUpRef.current && !event.defaultPrevented) {
+                event.preventDefault();
+                event.currentTarget.select();
+              }
+              selectAfterMouseUpRef.current = false;
+            }}
             readOnly={readOnly}
             required={isRequired}
             role="combobox"

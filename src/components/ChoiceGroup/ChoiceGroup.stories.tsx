@@ -29,7 +29,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Compact radio choices with underlines and background color to indicate selection.',
+          'Compact radio choices with text and background color to indicate selection.',
       },
     },
   },

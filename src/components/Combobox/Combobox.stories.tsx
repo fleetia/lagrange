@@ -154,3 +154,16 @@ export const KeyboardSelection: Story = {
     );
   },
 };
+
+export const FocusOptions: Story = {
+  args: {
+    openOnFocus: false,
+    selectOnFocus: true,
+    defaultValue: 'serif',
+    options: [
+      { value: 'serif', label: 'Serif' },
+      { value: 'sans', label: 'Sans' },
+    ],
+    'aria-label': 'Font collection',
+  },
+};

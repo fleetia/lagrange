@@ -22,8 +22,7 @@ export const trigger = style({
   padding: `${semanticVars.space.xs} ${semanticVars.space.xxs}`,
   color: componentVars.control.text,
   backgroundColor: 'transparent',
-  border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${semanticVars.color.border.subtle}`,
+  border: `${semanticVars.border.width.hairline} solid transparent`,
   borderRadius: semanticVars.shape.radius.none,
   fontFamily: semanticVars.typography.family.ui,
   fontSize: semanticVars.typography.size.body,
@@ -33,14 +32,15 @@ export const trigger = style({
   selectors: {
     '&:hover:not(:disabled)': {
       backgroundColor: componentVars.control.focusSurface,
-      borderBottomColor: componentVars.control.hoverBorder,
     },
     '&:focus': {
       outline: 'none',
     },
     '&:focus-visible': {
+      outline: `${semanticVars.border.width.hairline} solid ${componentVars.control.focusIndicator}`,
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
       backgroundColor: componentVars.control.focusSurface,
-      borderBottomColor: componentVars.control.focusIndicator,
     },
     '&:disabled': {
       color: componentVars.control.disabledText,

@@ -41,17 +41,8 @@ export const track = style({
   width: '1.75rem',
   height: '0.875rem',
   marginTop: '0.0625rem',
-  borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.choice.border}`,
+  border: `${semanticVars.border.width.hairline} solid ${componentVars.choice.border}`,
   selectors: {
-    '&::before': {
-      position: 'absolute',
-      right: 0,
-      bottom: -1,
-      left: 0,
-      borderBottom: `${semanticVars.border.width.hairline} dotted ${semanticVars.color.border.subtle}`,
-      content: '',
-      transform: 'translateY(3px)',
-    },
     '&::after': {
       position: 'absolute',
       bottom: 0,
@@ -86,7 +77,7 @@ export const description = style({
 });
 
 globalStyle(`${input}:checked + ${track}`, {
-  borderBottomColor: componentVars.choice.selectedIndicator,
+  borderColor: componentVars.choice.selectedIndicator,
 });
 
 globalStyle(`${input}:checked + ${track}::after`, {
@@ -96,12 +87,13 @@ globalStyle(`${input}:checked + ${track}::after`, {
 
 globalStyle(`${input}:focus-visible + ${track}`, {
   backgroundColor: componentVars.choice.focusSurface,
-  borderBottomColor: semanticVars.color.interaction.focus,
+  borderColor: semanticVars.color.interaction.focus,
   outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
   outlineOffset: '2px',
+  '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
 });
 
 globalStyle(`${root}[data-invalid="true"] ${track}`, {
   backgroundColor: semanticVars.color.status.criticalSurface,
-  borderBottomColor: componentVars.choice.critical,
+  borderColor: componentVars.choice.critical,
 });

@@ -1,4 +1,4 @@
-import { style } from '@vanilla-extract/css';
+import { globalStyle, style } from '@vanilla-extract/css';
 
 import { semanticVars } from '../../theme/themeContract.css';
 
@@ -53,3 +53,10 @@ export const error = style({
   color: semanticVars.color.status.critical,
   fontWeight: 650,
 });
+
+export const inline = style({
+  gridTemplateColumns: 'auto minmax(0, 1fr)',
+  alignItems: 'center',
+  columnGap: semanticVars.space.sm,
+});
+globalStyle(`${inline} > ${feedback}`, { gridColumn: 2 });

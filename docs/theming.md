@@ -150,7 +150,40 @@ Build tool에 Vanilla Extract를 추가하지 않는 application은 stable CSS v
 <ThemeRoot className="brand-surface">...</ThemeRoot>
 ```
 
-Application stylesheet는 `@fleetia/lagrange/styles.css` 뒤에 import합니다. Default theme은 derived semantic variable과 component variable을 fallback으로 해석하므로, 하위 element에서 base semantic variable 하나만 바꿔도 연결된 component에 전파됩니다.
+배포 CSS의 모든 theme·component 규칙은 `@layer lagrange` 안에 있습니다. 레이어 없는 application CSS는 import 순서와 무관하게 이 레이어보다 우선하므로 `className`으로 색·크기·여백·배치를 덮어쓸 수 있습니다. `.theme` 같은 사용자 class에서 theme 변수를 재정의할 때도 동일합니다. 소비자도 named layer를 쓴다면 `@layer lagrange, app;`처럼 순서를 지정하세요. Inline style과 `!important`의 일반 cascade 규칙은 그대로 적용됩니다. Default theme은 derived semantic variable과 component variable을 fallback으로 해석하므로, 하위 element에서 base semantic variable 하나만 바꿔도 연결된 component에 전파됩니다.
+
+### Cascade migration
+
+`@layer lagrange` 도입은 cascade 계약을 바꾸는 major 변경입니다. 레이어 없는 규칙은 선택자 명시도가 낮아도 named layer의 일반 선언보다 우선합니다. 따라서 `button, input, select, textarea { font: inherit; }` 같은 전역 reset을 레이어 밖에 두면 Lagrange의 글꼴·크기까지 덮어씁니다. 요소·전역 reset은 반드시 `lagrange`보다 앞선 레이어로 옮깁니다.
+
+앱 CSS 진입점의 첫 줄에서 순서를 한 번 선언하세요. 앱이 named layer를 쓰지 않으면 `@layer reset, lagrange;`만으로 충분합니다. 앱 override도 레이어에 넣는다면 다음처럼 `app`을 마지막에 둡니다. 이 선언은 각 레이어가 처음 등장하기 전에 로드되어야 합니다.
+
+```css
+@layer reset, lagrange, app;
+@import '@fleetia/lagrange/styles.css';
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer app {
+  .editor-save {
+    font-size: 0.875rem;
+  }
+}
+```
+
+`styles.no-fonts.css`도 같은 순서를 적용합니다. 배포 CSS 자체가 `lagrange` 레이어를 포함하므로 import에 `layer(lagrange)`를 다시 붙이지 않습니다. 의도한 component override는 레이어 없는 class 또는 `app`에 두고, 광범위한 요소 reset과 분리합니다. 이는 일반 선언의 순서이며 `!important` 선언은 레이어 우선순위가 반대이므로 reset에 사용하지 않습니다.
 
 특정 component만 조정하려면 component variable을 직접 override합니다.
 
@@ -191,3 +224,23 @@ Select indicator처럼 CSS image 자체에 색이 포함되는 asset은 `compone
 - Shared intent는 semantic token에서, 단일 component의 예외는 component token에서 바꿉니다.
 - Theme override는 layout shift를 피하도록 focus/error state의 border width와 control size를 일관되게 유지합니다.
 - Stable CSS variable을 rename하거나 제거하는 변경은 public API 변경으로 취급합니다.
+
+## Offline fonts and CSP
+
+기본 `@fleetia/lagrange/styles.css`는 Eulyoo1945의 jsDelivr `@font-face`를 포함합니다. 오프라인 앱이나 외부 font 요청을 허용하지 않는 CSP에서는 아래 진입점만 import합니다. 두 stylesheet를 함께 import하지 않습니다.
+
+```ts
+import '@fleetia/lagrange/styles.no-fonts.css';
+```
+
+`styles.no-fonts.css`는 `@font-face`만 제외하고 같은 theme·component 규칙을 제공합니다. 앱이 로컬 `@font-face`로 Eulyoo1945를 등록하거나 다음 세 변수를 자신의 글꼴로 바꿉니다. 이름을 바꾸지 않으면 기본 serif fallback을 사용합니다.
+
+```css
+.theme {
+  --lagrange-semantic-typography-family-ui: 'App Serif', serif;
+  --lagrange-semantic-typography-family-display: 'App Serif', serif;
+  --lagrange-semantic-typography-family-data: 'App Serif', serif;
+}
+```
+
+기본 font 선언은 cascade layer 밖에 있습니다. `pnpm build`는 두 배포 CSS의 rule이 모두 `lagrange`에 속하는지와 font 제외본의 스타일이 같은지 검사합니다.

@@ -1,4 +1,62 @@
+import type { ReactNode } from 'react';
+import { isValidElement } from 'react';
+
 import type { DataGridColumn, DataGridSortDirection } from './types';
+
+export function getCommitError(result: unknown): string | undefined {
+  if (result === false) {
+    return '값을 확인하세요.';
+  }
+  if (
+    result !== null &&
+    typeof result === 'object' &&
+    'accepted' in result &&
+    result.accepted === false
+  ) {
+    return 'message' in result && typeof result.message === 'string'
+      ? result.message || '값을 확인하세요.'
+      : '값을 확인하세요.';
+  }
+  return undefined;
+}
+
+function getHeaderText(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(getHeaderText).join('');
+  }
+  if (
+    isValidElement<{
+      children?: ReactNode;
+      'aria-hidden'?: boolean | 'true' | 'false';
+    }>(node)
+  ) {
+    return node.props['aria-hidden'] === true ||
+      node.props['aria-hidden'] === 'true'
+      ? ''
+      : getHeaderText(node.props.children);
+  }
+  return '';
+}
+
+export function getEditorLabel<TData>(
+  column: DataGridColumn<TData>,
+  rowHeaderColumn: DataGridColumn<TData> | undefined,
+  row: TData,
+  rowIndex: number,
+): string {
+  const explicitLabel = column.getEditorLabel?.(row, rowIndex);
+  if (explicitLabel !== undefined) {
+    return explicitLabel;
+  }
+  const header = getHeaderText(column.header).trim() || column.id;
+  const rowHeader = rowHeaderColumn
+    ? getHeaderText(rowHeaderColumn.renderCell(row, rowIndex)).trim()
+    : '';
+  return rowHeader ? `${rowHeader} ${header}` : header;
+}
 
 export type DataGridCellPosition = {
   columnIndex: number;

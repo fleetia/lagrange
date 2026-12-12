@@ -3,28 +3,31 @@ import { style } from '@vanilla-extract/css';
 import { componentVars, semanticVars } from '../../theme/themeContract.css';
 
 export const field = style({
-  display: 'grid',
   boxSizing: 'border-box',
   width: '100%',
   minWidth: 0,
   height: componentVars.control.height,
+  display: 'grid',
   gridTemplateColumns: 'auto minmax(0, 1fr) auto',
   alignItems: 'center',
   color: componentVars.control.text,
   backgroundColor: 'transparent',
-  borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
+  border: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
   transition: 'background-color 100ms ease, border-color 100ms ease',
   selectors: {
+    '&[data-commit="true"]': { display: 'flex' },
     '&:hover:not([data-disabled="true"])': {
-      borderBottomColor: componentVars.control.hoverBorder,
+      borderColor: componentVars.control.hoverBorder,
     },
     '&:focus-within': {
       backgroundColor: componentVars.control.focusSurface,
-      borderBottomColor: componentVars.control.focusIndicator,
+      outline: `${semanticVars.border.width.hairline} solid ${componentVars.control.focusIndicator}`,
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&[data-invalid="true"]': {
       backgroundColor: componentVars.control.invalidSurface,
-      borderBottomColor: componentVars.control.invalidIndicator,
+      borderColor: componentVars.control.invalidIndicator,
     },
     '&[data-disabled="true"]': {
       color: componentVars.control.disabledText,
@@ -52,6 +55,7 @@ export const input = style({
   fontVariantNumeric: 'tabular-nums',
   lineHeight: semanticVars.typography.lineHeight.compact,
   selectors: {
+    '&[data-commit="true"]': { textAlign: 'end' },
     '&::placeholder': {
       color: componentVars.control.placeholder,
       opacity: 0.72,
@@ -63,6 +67,7 @@ export const input = style({
 });
 
 export const affix = style({
+  flexShrink: 0,
   paddingInline: semanticVars.space.xs,
   color: semanticVars.color.content.secondary,
   fontFamily: semanticVars.typography.family.data,

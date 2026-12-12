@@ -14,6 +14,7 @@ type UseComboboxOptions = {
   onInputValueChange?: (inputValue: string) => void;
   onValueChange?: (value: string, option?: ComboboxOption) => void;
   options: readonly ComboboxOption[];
+  openOnFocus?: boolean;
   readOnly?: boolean;
   shouldFilter?: boolean;
   value?: string;
@@ -38,6 +39,7 @@ export function useCombobox({
   onInputValueChange,
   onValueChange,
   options,
+  openOnFocus = true,
   readOnly = false,
   shouldFilter = true,
   value,
@@ -50,13 +52,11 @@ export function useCombobox({
   );
   const [inputValue, setInputValue] = useState(selectedOption?.label ?? '');
   const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
   const filteredOptions = useMemo(
-    () =>
-      shouldFilter
-        ? getFilteredOptions(options, inputValue, selectedOption?.label)
-        : options,
-    [inputValue, options, selectedOption?.label, shouldFilter],
+    () => (shouldFilter ? getFilteredOptions(options, query) : options),
+    [query, options, shouldFilter],
   );
 
   const updateValue = useCallback(
@@ -78,6 +78,7 @@ export function useCombobox({
 
       updateValue(option.value, option);
       setInputValue(option.label);
+      setQuery('');
       onInputValueChange?.(option.label);
       setIsOpen(false);
       setActiveIndex(-1);
@@ -89,6 +90,7 @@ export function useCombobox({
     setIsOpen(false);
     setActiveIndex(-1);
     setInputValue(selectedOption?.label ?? '');
+    setQuery('');
   }, [selectedOption?.label]);
 
   const handleFocus = useCallback((): void => {
@@ -97,8 +99,9 @@ export function useCombobox({
     }
 
     setInputValue(selectedOption?.label ?? '');
-    setIsOpen(true);
-  }, [disabled, readOnly, selectedOption?.label]);
+    setQuery('');
+    setIsOpen(openOnFocus);
+  }, [disabled, openOnFocus, readOnly, selectedOption?.label]);
 
   const handleInputChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>): void => {
@@ -108,6 +111,7 @@ export function useCombobox({
 
       const nextInputValue = event.currentTarget.value;
       setInputValue(nextInputValue);
+      setQuery(nextInputValue);
       onInputValueChange?.(nextInputValue);
       setIsOpen(true);
       setActiveIndex(-1);
@@ -121,12 +125,21 @@ export function useCombobox({
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLInputElement>): void => {
-      if (disabled || readOnly) {
+      if (
+        disabled ||
+        readOnly ||
+        event.nativeEvent.isComposing ||
+        event.keyCode === 229
+      ) {
         return;
       }
 
       if (event.key === 'Escape') {
+        if (!isOpen) {
+          return;
+        }
         event.preventDefault();
+        event.stopPropagation();
         close();
         return;
       }

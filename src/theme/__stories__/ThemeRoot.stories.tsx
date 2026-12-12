@@ -23,7 +23,7 @@ import {
 const BOUNDARY_STYLE: CSSProperties = {
   minHeight: '10rem',
   padding: tokens.space.xl,
-  borderBottom: `${tokens.border.hairline} solid ${tokens.color.rule}`,
+  border: `${tokens.border.hairline} solid ${tokens.color.rule}`,
 };
 
 const meta = {

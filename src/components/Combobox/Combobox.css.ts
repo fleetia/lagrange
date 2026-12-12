@@ -39,8 +39,7 @@ export const listbox = style({
   overflowY: 'auto',
   color: semanticVars.color.content.primary,
   backgroundColor: semanticVars.color.surface.raised,
-  borderTop: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.strong}`,
-  borderBottom: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.strong}`,
+  border: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.strong}`,
   listStyle: 'none',
 });
 
@@ -51,12 +50,8 @@ export const option = style({
   alignItems: 'center',
   gap: semanticVars.space.sm,
   padding: `${semanticVars.space.xs} ${semanticVars.space.sm}`,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${semanticVars.color.border.subtle}`,
   cursor: 'pointer',
   selectors: {
-    '&:last-child': {
-      borderBottom: 0,
-    },
     '&[aria-disabled="true"]': {
       color: semanticVars.color.content.secondary,
       cursor: 'not-allowed',

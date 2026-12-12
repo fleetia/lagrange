@@ -124,3 +124,19 @@ describe('SegmentedControl', () => {
     consoleError.mockRestore();
   });
 });
+
+it('can notify every explicit choice while controlled state is awaiting confirmation', () => {
+  const change = vi.fn();
+  render(
+    <SegmentedControl value="a" onValueChange={change} notifyOnReselect>
+      <Segment value="a">A</Segment>
+      <Segment value="b">B</Segment>
+    </SegmentedControl>,
+  );
+  const [a, b] = screen.getAllByRole('radio');
+  fireEvent.keyDown(a!, { key: 'ArrowRight' });
+  fireEvent.keyDown(b!, { key: 'ArrowLeft' });
+  fireEvent.click(a!);
+  expect(change.mock.calls).toEqual([['b'], ['a'], ['a']]);
+  expect(a?.getAttribute('aria-checked')).toBe('true');
+});

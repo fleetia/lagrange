@@ -54,3 +54,17 @@ describe('Checkbox', () => {
     expect(checkbox.closest('label')?.hasAttribute('data-invalid')).toBe(false);
   });
 });
+
+it('uses an explicit accessible name without an internal label reference and supports block rows', () => {
+  render(
+    <fieldset disabled>
+      <Checkbox aria-label="Select chapter" block>
+        Chapter
+      </Checkbox>
+    </fieldset>,
+  );
+  const checkbox = screen.getByRole('checkbox', { name: 'Select chapter' });
+  expect(checkbox.hasAttribute('aria-labelledby')).toBe(false);
+  expect(checkbox.closest('label')?.dataset.block).toBe('true');
+  expect(checkbox.closest('fieldset')?.disabled).toBe(true);
+});

@@ -12,14 +12,17 @@ export type CheckboxProps = Omit<
   className?: string;
   description?: ReactNode;
   isInvalid?: boolean;
+  block?: boolean;
 };
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
   (
     {
       'aria-describedby': ariaDescribedBy,
+      'aria-label': ariaLabel,
       'aria-invalid': ariaInvalid,
       children,
+      block = false,
       className,
       description,
       disabled,
@@ -51,13 +54,15 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
       <label
         className={clsx(styles.root, className)}
         data-disabled={disabled || undefined}
+        data-block={block || undefined}
         data-invalid={invalid || undefined}
       >
         <input
           ref={ref}
           aria-describedby={describedBy}
           aria-invalid={resolvedAriaInvalid}
-          aria-labelledby={labelId}
+          aria-label={ariaLabel}
+          aria-labelledby={ariaLabel ? undefined : labelId}
           className={styles.input}
           disabled={disabled}
           type="checkbox"

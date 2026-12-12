@@ -1,5 +1,6 @@
 import type {
   ComponentPropsWithoutRef,
+  KeyboardEvent,
   MouseEvent,
   ReactElement,
   ReactNode,
@@ -15,6 +16,11 @@ import { Heading } from '../Typography/Typography';
 import { useBodyScrollLock } from './useBodyScrollLock';
 import * as styles from './Dialog.css';
 
+export type DialogReturnFocus =
+  | HTMLElement
+  | RefObject<HTMLElement | null>
+  | (() => HTMLElement | null);
+
 export type DialogSize = 'small' | 'medium' | 'large';
 
 export type DialogProps = Omit<
@@ -22,7 +28,13 @@ export type DialogProps = Omit<
   'children' | 'open' | 'title'
 > & {
   children: ReactNode;
+  bodyPadding?: 'default' | 'none';
   closeLabel?: string;
+  closeOnEscape?: boolean;
+  closeOnBackdropClick?: boolean;
+  showCloseButton?: boolean;
+  returnFocus?: DialogReturnFocus;
+  position?: 'center' | 'top';
   footer?: ReactNode;
   initialFocusRef?: RefObject<HTMLElement | null>;
   isOpen: boolean;
@@ -53,9 +65,23 @@ function closeDialog(
   dialog.removeAttribute('open');
 }
 
-function restoreFocus(element: HTMLElement | null): void {
-  if (element?.isConnected) {
-    element.focus();
+function restoreFocus(
+  target: DialogReturnFocus | undefined,
+  fallback: HTMLElement | null,
+): void {
+  const element = typeof target === 'function' ? target() : target;
+  const resolved = element && 'current' in element ? element.current : element;
+  for (const candidate of [resolved, fallback]) {
+    if (
+      candidate?.isConnected &&
+      !candidate.closest('[inert],[hidden]') &&
+      !candidate.matches(':disabled,[aria-disabled="true"]')
+    ) {
+      candidate.focus();
+      if (document.activeElement === candidate) {
+        return;
+      }
+    }
   }
 }
 
@@ -65,13 +91,26 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
       'aria-labelledby': ariaLabelledBy,
       children,
       className,
+      bodyPadding = 'default',
       closeLabel = 'Close dialog',
+      closeOnEscape = true,
+      closeOnBackdropClick = true,
+      showCloseButton = true,
+      returnFocus,
+      position = 'center',
       footer,
       initialFocusRef,
       isOpen,
       onCancel,
       onClick,
       onClose,
+      onBlurCapture,
+      onFocusCapture,
+      onKeyUpCapture,
+      onCompositionStart,
+      onCompositionEnd,
+      onKeyDownCapture,
+      onKeyDown,
       onOpenChange,
       size = 'medium',
       title,
@@ -83,6 +122,13 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
     const pendingCloseEventsRef = useRef(0);
     const previouslyFocusedRef = useRef<HTMLElement | null>(null);
     const wasOpenRef = useRef(false);
+    const composingRef = useRef<HTMLElement | null>(null);
+    const blockedEscapeRef = useRef(false);
+    const returnFocusRef = useRef(returnFocus);
+
+    useEffect(() => {
+      returnFocusRef.current = returnFocus;
+    }, [returnFocus]);
     const titleId = `lagrange-dialog-${useId()}-title`;
 
     useBodyScrollLock(dialogRef, isOpen);
@@ -126,36 +172,45 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
       }
 
       if (wasOpenRef.current) {
-        restoreFocus(previouslyFocusedRef.current);
+        restoreFocus(returnFocusRef.current, previouslyFocusedRef.current);
       }
 
       wasOpenRef.current = false;
+      composingRef.current = null;
+      blockedEscapeRef.current = false;
     }, [initialFocusRef, isOpen]);
 
-    useEffect(
-      () => (): void => {
-        const dialog = dialogRef.current;
-
+    useEffect(() => {
+      const dialog = dialogRef.current;
+      return (): void => {
         if (dialog?.open) {
           closeDialog(dialog, pendingCloseEventsRef);
         }
 
         if (wasOpenRef.current) {
-          restoreFocus(previouslyFocusedRef.current);
+          restoreFocus(returnFocusRef.current, previouslyFocusedRef.current);
         }
 
         wasOpenRef.current = false;
-      },
-      [],
-    );
+      };
+    }, []);
 
     function handleCancel(event: SyntheticEvent<HTMLDialogElement>): void {
       onCancel?.(event);
       const wasCancelled = event.defaultPrevented;
+      if (composingRef.current && !composingRef.current.isConnected) {
+        composingRef.current = null;
+        blockedEscapeRef.current = false;
+      }
 
       event.preventDefault();
 
-      if (!wasCancelled) {
+      if (
+        !wasCancelled &&
+        closeOnEscape &&
+        !composingRef.current &&
+        !blockedEscapeRef.current
+      ) {
         onOpenChange(false);
       }
     }
@@ -163,8 +218,33 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
     function handleClick(event: MouseEvent<HTMLDialogElement>): void {
       onClick?.(event);
 
-      if (!event.defaultPrevented && event.target === event.currentTarget) {
+      if (
+        closeOnBackdropClick &&
+        !event.defaultPrevented &&
+        event.target === event.currentTarget
+      ) {
         onOpenChange(false);
+      }
+    }
+
+    function handleKeyDownCapture(
+      event: KeyboardEvent<HTMLDialogElement>,
+    ): void {
+      onKeyDownCapture?.(event);
+      if (
+        composingRef.current !== event.target ||
+        !composingRef.current?.isConnected
+      ) {
+        composingRef.current = null;
+      }
+      blockedEscapeRef.current =
+        event.key === 'Escape' &&
+        (composingRef.current !== null ||
+          event.nativeEvent.isComposing ||
+          event.keyCode === 229);
+      if (blockedEscapeRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
       }
     }
 
@@ -189,6 +269,39 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
         aria-modal="true"
         className={clsx(styles.dialog, styles.size[size], className)}
         data-size={size}
+        data-position={position}
+        onCompositionStart={(event) => {
+          composingRef.current = event.target as HTMLElement;
+          onCompositionStart?.(event);
+        }}
+        onCompositionEnd={(event) => {
+          composingRef.current = null;
+          blockedEscapeRef.current = false;
+          onCompositionEnd?.(event);
+        }}
+        onBlurCapture={(event) => {
+          composingRef.current = null;
+          blockedEscapeRef.current = false;
+          onBlurCapture?.(event);
+        }}
+        onFocusCapture={(event) => {
+          if (composingRef.current !== event.target) {
+            composingRef.current = null;
+            blockedEscapeRef.current = false;
+          }
+          onFocusCapture?.(event);
+        }}
+        onKeyUpCapture={(event) => {
+          blockedEscapeRef.current = false;
+          onKeyUpCapture?.(event);
+        }}
+        onKeyDownCapture={handleKeyDownCapture}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          if (event.key === 'Escape' && !closeOnEscape) {
+            event.preventDefault();
+          }
+        }}
         onCancel={handleCancel}
         onClick={handleClick}
         onClose={handleClose}
@@ -203,18 +316,22 @@ export const Dialog = forwardRef<HTMLDialogElement, DialogProps>(
             >
               {title}
             </Heading>
-            <IconButton
-              label={closeLabel}
-              onClick={() => onOpenChange(false)}
-              size="compact"
-              variant="quiet"
-            >
-              <Icon size="sm" viewBox="0 0 16 16">
-                <path d="M3 3l10 10M13 3L3 13" />
-              </Icon>
-            </IconButton>
+            {showCloseButton ? (
+              <IconButton
+                label={closeLabel}
+                onClick={() => onOpenChange(false)}
+                size="compact"
+                variant="quiet"
+              >
+                <Icon size="sm" viewBox="0 0 16 16">
+                  <path d="M3 3l10 10M13 3L3 13" />
+                </Icon>
+              </IconButton>
+            ) : null}
           </header>
-          <div className={styles.body}>{children}</div>
+          <div className={styles.body} data-padding={bodyPadding}>
+            {children}
+          </div>
           {footer ? <footer className={styles.footer}>{footer}</footer> : null}
         </div>
       </dialog>

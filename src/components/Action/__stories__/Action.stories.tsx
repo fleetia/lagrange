@@ -36,7 +36,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Action은 box 대신 underline과 marker를 사용하는 compact native button입니다.',
+          'Action은 box 대신 글자색과 marker를 사용하는 compact native button입니다.',
       },
     },
   },

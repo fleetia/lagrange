@@ -94,8 +94,7 @@ export const themeSpecimen = style({
   minWidth: 0,
   gap: tokens.space.lg,
   padding: tokens.space.xl,
-  borderTop: `${tokens.border.hairline} solid currentColor`,
-  borderBottom: `${tokens.border.hairline} solid currentColor`,
+  border: `${tokens.border.hairline} solid currentColor`,
 });
 
 export const themeActions = style({

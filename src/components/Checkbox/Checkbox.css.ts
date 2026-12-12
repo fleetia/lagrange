@@ -13,6 +13,7 @@ export const root = style({
   color: componentVars.choice.text,
   cursor: 'pointer',
   selectors: {
+    '&[data-block="true"]': { display: 'grid' },
     '&:hover:not([data-disabled="true"])': {
       color: semanticVars.color.content.accent,
     },
@@ -20,6 +21,15 @@ export const root = style({
       color: componentVars.choice.disabledText,
       cursor: 'not-allowed',
       opacity: 0.62,
+    },
+    '&:has(input:disabled)': {
+      '@supports': {
+        'selector(:has(*))': {
+          color: componentVars.choice.disabledText,
+          cursor: 'not-allowed',
+          opacity: 0.62,
+        },
+      },
     },
   },
 });
@@ -88,6 +98,7 @@ globalStyle(`${input}:focus-visible + ${indicator}`, {
   borderColor: semanticVars.color.interaction.focus,
   outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
   outlineOffset: '2px',
+  '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
 });
 
 globalStyle(`${root}[data-invalid="true"] ${indicator}`, {

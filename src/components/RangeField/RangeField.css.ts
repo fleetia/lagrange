@@ -101,3 +101,12 @@ globalStyle(`${rangeField}[data-invalid="true"]::-moz-range-progress`, {
 globalStyle(`${rangeField}[data-invalid="true"]::-moz-range-thumb`, {
   backgroundColor: componentVars.control.invalidIndicator,
 });
+
+globalStyle(`${rangeField}:focus-visible`, {
+  '@media': {
+    '(forced-colors: active)': {
+      outline: '2px solid Highlight',
+      outlineOffset: '2px',
+    },
+  },
+});

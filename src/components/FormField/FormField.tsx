@@ -15,6 +15,7 @@ export type FormFieldProps = Omit<
 > & {
   children: ReactElement;
   description?: ReactNode;
+  layout?: 'stacked' | 'inline';
   error?: ReactNode;
   id?: string;
   label: ReactNode;
@@ -31,6 +32,7 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
       error,
       id,
       label,
+      layout = 'stacked',
       marker,
       required = false,
       ...props
@@ -59,7 +61,16 @@ export const FormField = forwardRef<HTMLDivElement, FormFieldProps>(
 
     return (
       <FormFieldContext.Provider value={contextValue}>
-        <div ref={ref} className={clsx(styles.field, className)} {...props}>
+        <div
+          ref={ref}
+          className={clsx(
+            styles.field,
+            layout === 'inline' && styles.inline,
+            className,
+          )}
+          data-layout={layout}
+          {...props}
+        >
           <div className={styles.labelRow}>
             <label className={styles.label} htmlFor={controlId}>
               {label}

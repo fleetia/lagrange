@@ -140,6 +140,7 @@ globalStyle(`${input}:focus-visible + ${indicator}`, {
   borderColor: semanticVars.color.interaction.focus,
   outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
   outlineOffset: '2px',
+  '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
 });
 
 globalStyle(`${option}[data-invalid="true"] ${indicator}`, {

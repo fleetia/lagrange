@@ -31,6 +31,7 @@
       "import": "./dist/theme-entry.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./styles.no-fonts.css": "./dist/styles.no-fonts.css",
     "./package.json": "./package.json"
   },
   "sideEffects": [
@@ -41,7 +42,7 @@
     "registry": "https://npm.pkg.github.com"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "vite build && node --test scripts/styles.test.mjs",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm verify:react-18 && pnpm consumer:build && pnpm storybook:build",
     "consumer:build": "pnpm --filter @fleetia/lagrange-consumer build",
     "dev": "storybook dev -p 6006",

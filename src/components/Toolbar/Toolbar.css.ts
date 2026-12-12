@@ -9,6 +9,12 @@ export const toolbar = style({
   alignItems: 'center',
   gap: semanticVars.space.md,
   paddingBlock: semanticVars.space.sm,
+  selectors: {
+    '&[aria-orientation="vertical"]': {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+    },
+  },
 });
 
 export const align = styleVariants({
@@ -25,10 +31,10 @@ export const wrap = styleVariants({
 export const boundary = styleVariants({
   none: {},
   weak: {
-    borderBottom: `${semanticVars.border.width.hairline} dotted ${semanticVars.color.border.subtle}`,
+    borderBlockEnd: `${semanticVars.border.width.hairline} dotted ${semanticVars.color.border.subtle}`,
   },
   boundary: {
-    borderBottom: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.strong}`,
+    borderBlockEnd: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.strong}`,
   },
   structural: {
     paddingBlockEnd: `calc(${semanticVars.space.sm} + ${componentVars.rule.gap} + ${semanticVars.border.width.hairline})`,
@@ -36,5 +42,18 @@ export const boundary = styleVariants({
     backgroundPosition: 'left bottom, left bottom 3px',
     backgroundRepeat: 'no-repeat',
     backgroundSize: `100% ${semanticVars.border.width.hairline}, 100% ${semanticVars.border.width.hairline}`,
+  },
+});
+
+export const density = styleVariants({
+  default: {},
+  compact: {
+    gap: semanticVars.space.xs,
+    paddingBlock: semanticVars.space.xxs,
+    selectors: {
+      '&[data-boundary="structural"]': {
+        paddingBlockEnd: `calc(${semanticVars.space.xxs} + ${componentVars.rule.gap} + ${semanticVars.border.width.hairline})`,
+      },
+    },
   },
 });

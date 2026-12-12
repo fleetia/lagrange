@@ -31,7 +31,6 @@ export const item = style({
   color: componentVars.navigation.text,
   background: 'none',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} solid transparent`,
   borderRadius: semanticVars.shape.radius.none,
   cursor: 'pointer',
   fontFamily: semanticVars.typography.family.ui,
@@ -45,14 +44,13 @@ export const item = style({
     '&:hover': {
       color: componentVars.navigation.hoverText,
       backgroundColor: componentVars.navigation.hoverSurface,
-      borderBottomColor: componentVars.navigation.separator,
     },
     '&:focus-visible': {
       color: componentVars.navigation.hoverText,
       backgroundColor: componentVars.navigation.hoverSurface,
-      borderBottomColor: semanticVars.color.interaction.focus,
       outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
       outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
   },
 });
@@ -60,7 +58,6 @@ export const item = style({
 export const currentItem = style({
   color: componentVars.navigation.selectedText,
   backgroundColor: componentVars.navigation.selectedSurface,
-  borderBottomColor: componentVars.navigation.selectedIndicator,
   fontWeight: 700,
 });
 

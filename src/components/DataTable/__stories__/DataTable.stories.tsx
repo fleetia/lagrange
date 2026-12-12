@@ -213,3 +213,30 @@ export const HorizontalOverflow: Story = {
     </div>
   ),
 };
+
+export const RowHeaders: Story = {
+  render: (): ReactElement => (
+    <DataTable
+      caption="Book chapters"
+      columns={[
+        {
+          id: 'chapter',
+          header: 'Chapter',
+          rowHeader: true,
+          renderCell: (row: { name: string; page: number }) => row.name,
+        },
+        {
+          id: 'page',
+          header: 'Page',
+          align: 'end',
+          renderCell: (row: { name: string; page: number }) => row.page,
+        },
+      ]}
+      rows={[
+        { name: 'Preface', page: 1 },
+        { name: 'Chapter one', page: 12 },
+      ]}
+      getRowKey={(row) => row.name}
+    />
+  ),
+};

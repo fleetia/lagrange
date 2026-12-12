@@ -5,7 +5,9 @@ import { componentVars, semanticVars } from '../../theme/themeContract.css';
 export const root = style({
   display: 'inline-flex',
   boxSizing: 'border-box',
+  width: 'fit-content',
   maxWidth: '100%',
+  justifySelf: 'start',
   minWidth: 0,
   alignItems: 'stretch',
   backgroundColor: semanticVars.color.surface.raised,
@@ -22,6 +24,7 @@ export const root = style({
 export const fill = style({
   display: 'flex',
   width: '100%',
+  justifySelf: 'stretch',
 });
 
 export const segment = style({
@@ -55,10 +58,26 @@ export const segment = style({
       outline: 'none',
     },
     '&:focus-visible': {
-      outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
+      outline: `2px solid ${semanticVars.color.content.accent}`,
       outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
+    },
+    '&[aria-checked="true"]:focus-visible': {
+      outlineColor: semanticVars.color.content.onAccent,
+      '@media': {
+        '(forced-colors: active)': {
+          outline: '4px double Highlight',
+          outlineOffset: '-4px',
+        },
+      },
     },
     '&[aria-checked="true"]': {
+      '@media': {
+        '(forced-colors: active)': {
+          outline: '2px solid Highlight',
+          outlineOffset: '-2px',
+        },
+      },
       color: semanticVars.color.content.onAccent,
       backgroundColor: semanticVars.color.interaction.primary,
     },

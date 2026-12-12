@@ -190,3 +190,18 @@ describe('Form controls', () => {
     ).toThrow('FormField requires one direct form control.');
   });
 });
+
+it('lays out labels inline without changing control and feedback relationships', () => {
+  render(
+    <FormField label="Find" layout="inline" error="Enter a query">
+      <TextField />
+    </FormField>,
+  );
+  const input = screen.getByRole('textbox', { name: 'Find' });
+  expect(input.closest('[data-layout]')?.getAttribute('data-layout')).toBe(
+    'inline',
+  );
+  expect(input.getAttribute('aria-describedby')).toContain(
+    screen.getByRole('alert').id,
+  );
+});

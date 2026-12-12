@@ -44,6 +44,7 @@ export type SegmentedControlProps = Omit<
   disabled?: boolean;
   fill?: boolean;
   onValueChange?: (value: string) => void;
+  notifyOnReselect?: boolean;
   size?: SegmentedControlSize;
   value?: string;
 };
@@ -60,6 +61,7 @@ export const SegmentedControl = forwardRef<
       disabled = false,
       fill = false,
       onValueChange,
+      notifyOnReselect = false,
       size = 'default',
       value,
       ...props
@@ -91,11 +93,11 @@ export const SegmentedControl = forwardRef<
           setInternalValue(nextValue);
         }
 
-        if (nextValue !== selectedValue) {
+        if (notifyOnReselect || nextValue !== selectedValue) {
           onValueChange?.(nextValue);
         }
       },
-      [isControlled, onValueChange, selectedValue],
+      [isControlled, notifyOnReselect, onValueChange, selectedValue],
     );
 
     useEffect(() => {

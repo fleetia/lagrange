@@ -1,14 +1,16 @@
 import type { Key, KeyboardEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import {
   getNextCellPosition,
+  getCommitError,
   isEditableColumn,
   type DataGridCellPosition,
 } from './helpers';
 import type {
   DataGridCellCommit,
   DataGridColumn,
+  DataGridEditReason,
   DataGridSelectionMode,
 } from './types';
 
@@ -16,7 +18,7 @@ type UseDataGridOptions<TData> = {
   columns: readonly DataGridColumn<TData>[];
   containerId: string;
   getRowKey: (row: TData, rowIndex: number) => Key;
-  onCellCommit?: (change: DataGridCellCommit<TData>) => void;
+  onCellCommit?: (change: DataGridCellCommit<TData>) => unknown;
   onRowSelectionChange?: (rowKey: Key, row: TData, isSelected: boolean) => void;
   rows: readonly TData[];
   selectedRowKeys: ReadonlySet<Key>;
@@ -25,6 +27,8 @@ type UseDataGridOptions<TData> = {
 
 type UseDataGridReturn<TData> = {
   draft: string;
+  editReason: DataGridEditReason;
+  editError: string | undefined;
   editingCell: DataGridCellIdentity | null;
   finishEditing: (
     row: TData,
@@ -43,7 +47,7 @@ type UseDataGridReturn<TData> = {
     columnIndex: number,
   ) => void;
   handleEditorKeyDown: (
-    event: KeyboardEvent<HTMLInputElement>,
+    event: KeyboardEvent<HTMLElement>,
     row: TData,
     rowIndex: number,
     column: DataGridColumn<TData>,
@@ -56,6 +60,7 @@ type UseDataGridReturn<TData> = {
     rowIndex: number,
     column: DataGridColumn<TData>,
     columnIndex: number,
+    reason?: DataGridEditReason,
   ) => void;
 };
 
@@ -119,6 +124,10 @@ export function useDataGrid<TData>({
   const [editingCellState, setEditingCell] =
     useState<DataGridCellIdentity | null>(null);
   const [draft, setDraft] = useState('');
+  const [editReason, setEditReason] = useState<DataGridEditReason>('pointer');
+  const [editError, setEditError] = useState<string>();
+  const editingCellRef = useRef<DataGridCellIdentity | null>(null);
+  const hasRejectedCommitRef = useRef(false);
   const draftRef = useRef('');
   const defaultFocusedCell = getCellIdentity({ columnIndex: 0, rowIndex: 0 });
   const isFocusedCellAvailable = Boolean(
@@ -134,7 +143,17 @@ export function useDataGrid<TData>({
 
   if (editingCellState && !isEditingCellAvailable) {
     setEditingCell(null);
+    setDraft('');
+    setEditError(undefined);
   }
+
+  useLayoutEffect(() => {
+    if (!editingCellState) {
+      editingCellRef.current = null;
+      hasRejectedCommitRef.current = false;
+      draftRef.current = '';
+    }
+  }, [editingCellState]);
 
   const focusedCell = isFocusedCellAvailable
     ? focusedCellState
@@ -142,8 +161,13 @@ export function useDataGrid<TData>({
   const editingCell = isEditingCellAvailable ? editingCellState : null;
 
   function setDraftValue(value: string): void {
+    if (draftRef.current === value) {
+      return;
+    }
+    hasRejectedCommitRef.current = false;
     draftRef.current = value;
     setDraft(value);
+    setEditError(undefined);
   }
 
   function setFocusedCell(position: DataGridCellPosition): void {
@@ -164,6 +188,7 @@ export function useDataGrid<TData>({
     rowIndex: number,
     column: DataGridColumn<TData>,
     columnIndex: number,
+    reason: DataGridEditReason = 'pointer',
   ): void {
     if (!isEditableColumn(column, row, rowIndex)) {
       return;
@@ -175,7 +200,22 @@ export function useDataGrid<TData>({
       return;
     }
 
+    const current = editingCellRef.current;
+    if (
+      current &&
+      isCellAvailable(current) &&
+      (hasRejectedCommitRef.current ||
+        (current.rowKey === identity.rowKey &&
+          current.columnId === identity.columnId))
+    ) {
+      return;
+    }
+
     setDraftValue(column.getEditValue?.(row, rowIndex) ?? '');
+    setEditReason(reason);
+    editingCellRef.current = identity;
+    hasRejectedCommitRef.current = false;
+    setFocusedCellIdentity(identity);
     setEditingCell(identity);
   }
 
@@ -187,20 +227,39 @@ export function useDataGrid<TData>({
     shouldCommit: boolean,
     shouldRestoreFocus: boolean,
   ): void {
-    setEditingCell(null);
+    if (
+      editingCellRef.current?.rowKey !== getRowKey(row, rowIndex) ||
+      editingCellRef.current.columnId !== column.id
+    ) {
+      return;
+    }
 
     if (shouldCommit) {
+      if (hasRejectedCommitRef.current) {
+        return;
+      }
       const initialValue = column.getEditValue?.(row, rowIndex) ?? '';
 
       if (draftRef.current !== initialValue) {
-        onCellCommit?.({
+        const result = onCellCommit?.({
           columnId: column.id,
           row,
           rowIndex,
           value: draftRef.current,
         });
+        const error = getCommitError(result);
+        if (error !== undefined) {
+          hasRejectedCommitRef.current = true;
+          setEditError(error);
+          return;
+        }
       }
     }
+
+    editingCellRef.current = null;
+    hasRejectedCommitRef.current = false;
+    setEditingCell(null);
+    setEditError(undefined);
 
     if (shouldRestoreFocus) {
       queueMicrotask(() => focusCell({ columnIndex, rowIndex }));
@@ -214,9 +273,16 @@ export function useDataGrid<TData>({
     column: DataGridColumn<TData>,
     columnIndex: number,
   ): void {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
     if (event.key === 'Enter' || event.key === 'F2') {
       event.preventDefault();
-      startEditing(row, rowIndex, column, columnIndex);
+      startEditing(row, rowIndex, column, columnIndex, 'keyboard');
       return;
     }
 
@@ -238,6 +304,9 @@ export function useDataGrid<TData>({
       rows.length,
       columns.length,
     );
+    if (event.ctrlKey && (event.key === 'Home' || event.key === 'End')) {
+      nextPosition.rowIndex = event.key === 'Home' ? 0 : rows.length - 1;
+    }
 
     if (
       nextPosition.columnIndex === columnIndex &&
@@ -250,12 +319,19 @@ export function useDataGrid<TData>({
   }
 
   function handleEditorKeyDown(
-    event: KeyboardEvent<HTMLInputElement>,
+    event: KeyboardEvent<HTMLElement>,
     row: TData,
     rowIndex: number,
     column: DataGridColumn<TData>,
     columnIndex: number,
   ): void {
+    if (
+      event.defaultPrevented ||
+      event.nativeEvent.isComposing ||
+      event.keyCode === 229
+    ) {
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
@@ -272,6 +348,8 @@ export function useDataGrid<TData>({
 
   return {
     draft,
+    editReason,
+    editError: editingCell ? editError : undefined,
     editingCell,
     finishEditing,
     focusedCell,

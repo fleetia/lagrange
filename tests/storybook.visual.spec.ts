@@ -16,6 +16,16 @@ const VIEWPORTS: Record<ViewportName, ViewportSize> = {
 
 const DESKTOP_CASES: readonly Omit<StoryVisualCase, 'viewport'>[] = [
   {
+    id: 'components-selectablelist--default',
+    name: 'SelectableList default',
+    snapshot: 'selectable-list-default-desktop.png',
+  },
+  {
+    id: 'components-selectablelist--states',
+    name: 'SelectableList states',
+    snapshot: 'selectable-list-states-desktop.png',
+  },
+  {
     id: 'components-icontile--default',
     name: 'IconTile default',
     snapshot: 'icon-tile-default-desktop.png',
@@ -369,6 +379,16 @@ const DESKTOP_CASES: readonly Omit<StoryVisualCase, 'viewport'>[] = [
     id: 'components-datagrid--variants',
     name: 'DataGrid variants',
     snapshot: 'data-grid-variants-desktop.png',
+  },
+  {
+    id: 'components-datagrid--always-editing',
+    name: 'DataGrid always editing',
+    snapshot: 'data-grid-always-editing-desktop.png',
+  },
+  {
+    id: 'components-datagrid--matrix',
+    name: 'DataGrid matrix',
+    snapshot: 'data-grid-matrix-desktop.png',
   },
   {
     id: 'components-datagrid--states',

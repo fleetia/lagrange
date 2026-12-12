@@ -41,6 +41,11 @@ test('locks the background while keeping long dialog content scrollable', async 
     .toBeGreaterThan(0);
   expect(await page.evaluate(() => window.scrollY)).toBe(initialScroll);
 
+  const focused = page.locator(':focus');
+  await focused.dispatchEvent('compositionstart');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeVisible();
+  await focused.dispatchEvent('compositionend');
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await expect(trigger).toBeFocused();

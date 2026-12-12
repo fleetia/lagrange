@@ -6,6 +6,9 @@ import { expect } from 'storybook/test';
 import { ThemeRoot } from '../../theme/ThemeRoot';
 import { tokens } from '../../theme/tokens';
 import { Action } from '../Action/Action';
+import { Combobox } from '../Combobox';
+import { NumberField } from '../NumberField';
+import { Segment, SegmentedControl } from '../SegmentedControl';
 import { Toolbar, type ToolbarBoundary } from './Toolbar';
 
 const BOUNDARIES: readonly ToolbarBoundary[] = [
@@ -60,7 +63,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Toolbar는 controls를 labelled group으로 묶고 native Tab order를 유지합니다. Rule과 alignment만 제공하며 ARIA toolbar의 arrow-key behavior를 가장하지 않습니다.',
+          'Toolbar는 controls를 labelled group으로 묶고 native Tab order를 유지합니다. role="toolbar"를 지정하면 버튼 묶음의 roving과 방향키 탐색을 지원하며 입력·복합 위젯은 자체 Tab 정지점을 유지합니다.',
       },
     },
   },
@@ -143,3 +146,56 @@ export const Accessibility: Story = {
     await expect(exportAction).toHaveFocus();
   },
 };
+
+export const CompactToolbar: Story = {
+  args: {
+    label: 'Text formatting',
+    role: 'toolbar',
+    density: 'compact',
+    boundary: 'none',
+    children: (
+      <>
+        <button type="button">Bold</button>
+        <button type="button" disabled>
+          Unavailable
+        </button>
+        <button type="button">Italic</button>
+      </>
+    ),
+  },
+};
+
+function MixedControlsToolbar(): ReactElement {
+  const [revision, setRevision] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setRevision((value) => value + 1)}>
+        Before toolbar
+      </button>
+      <Toolbar
+        label="Mixed formatting"
+        role="toolbar"
+        density="compact"
+        data-revision={revision}
+      >
+        <button type="button">Bold</button>
+        <button type="button">Italic</button>
+        <input aria-label="Search" />
+        <Combobox
+          aria-label="Font"
+          options={[{ label: 'Serif', value: 'serif' }]}
+        />
+        <NumberField aria-label="Size" defaultValue="12" onCommit={() => {}} />
+        <SegmentedControl aria-label="Alignment" defaultValue="left">
+          <Segment value="left">Left</Segment>
+          <Segment value="right">Right</Segment>
+        </SegmentedControl>
+        <button type="button">Clear</button>
+        <button type="button">Apply</button>
+      </Toolbar>
+      <button type="button">After toolbar</button>
+    </>
+  );
+}
+
+export const MixedControls: Story = { render: MixedControlsToolbar };

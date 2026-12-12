@@ -16,7 +16,6 @@ export const action = style({
   color: semanticVars.color.content.accent,
   backgroundColor: 'transparent',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} solid currentColor`,
   borderRadius: semanticVars.shape.radius.none,
   fontFamily: semanticVars.typography.family.ui,
   fontWeight: 700,
@@ -26,12 +25,6 @@ export const action = style({
   textDecoration: 'none',
   cursor: 'pointer',
   selectors: {
-    '&::before': {
-      width: semanticVars.space.sm,
-      height: semanticVars.border.width.hairline,
-      backgroundColor: 'currentColor',
-      content: '',
-    },
     '&:hover:not(:disabled)': {
       backgroundColor: semanticVars.color.interaction.focusSurface,
     },
@@ -42,6 +35,7 @@ export const action = style({
       backgroundColor: semanticVars.color.interaction.focusSurface,
       outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
       outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: semanticVars.color.content.secondary,
@@ -54,16 +48,13 @@ export const action = style({
 export const variant = styleVariants({
   primary: {
     color: semanticVars.color.content.accent,
-    borderBottomStyle: 'solid',
   },
   quiet: {
     color: semanticVars.color.content.secondary,
-    borderBottomStyle: 'dotted',
     fontWeight: 550,
   },
   critical: {
     color: semanticVars.color.status.critical,
-    borderBottomStyle: 'solid',
   },
 });
 
