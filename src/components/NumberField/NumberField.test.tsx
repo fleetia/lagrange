@@ -6,12 +6,76 @@ import {
   screen,
 } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useState, type ReactElement } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 
 import { FormField } from '../FormField/FormField';
 import { NumberField } from './NumberField';
 
 afterEach(cleanup);
+
+it.each(['Enter', 'blur'])(
+  'preserves 1.0 DOM commits after input without focus on %s',
+  (action) => {
+    const commit = vi.fn();
+    render(<NumberField defaultValue="1200" onCommit={commit} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.input(input, { target: { value: '14' } });
+    expect(input.value).toBe('1,200');
+    if (action === 'blur') {
+      fireEvent.blur(input);
+    } else {
+      fireEvent.keyDown(input, { key: 'Enter' });
+    }
+    expect(commit).toHaveBeenCalledExactlyOnceWith(1200, {
+      reason: action === 'blur' ? 'blur' : 'enter',
+    });
+    expect(input.value).toBe('1,200');
+  },
+);
+
+it.each(['Enter', 'blur'])(
+  'preserves 1.0 DOM commits when the visible value changes after the last input on %s',
+  (action) => {
+    const commit = vi.fn();
+    render(<NumberField defaultValue="12" onCommit={commit} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '14' } });
+    input.value = '16';
+    if (action === 'blur') {
+      fireEvent.blur(input);
+    } else {
+      fireEvent.keyDown(input, { key: 'Enter' });
+    }
+    expect(commit).toHaveBeenCalledExactlyOnceWith(16, {
+      reason: action === 'blur' ? 'blur' : 'enter',
+    });
+    expect(input.value).toBe('16');
+  },
+);
+
+it('preserves 1.0 pending edits until passive effects after a prop change', () => {
+  const commit = vi.fn();
+  function Parent({ value }: { value: string }): ReactElement {
+    const input = useRef<HTMLInputElement>(null);
+    useLayoutEffect(() => {
+      if (value === '20') {
+        input.current?.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+        );
+      }
+    }, [value]);
+    return <NumberField ref={input} value={value} onCommit={commit} />;
+  }
+  const { rerender } = render(<Parent value="12" />);
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: '14' } });
+  rerender(<Parent value="20" />);
+  expect(commit).toHaveBeenCalledExactlyOnceWith(20, { reason: 'enter' });
+  fireEvent.blur(input);
+  expect(commit).toHaveBeenCalledTimes(1);
+});
 
 it.each(['Enter', 'blur'])(
   'preserves the pending draft when validate throws on %s',

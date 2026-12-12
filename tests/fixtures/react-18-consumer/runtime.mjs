@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import console from 'node:console';
 
 import { Window } from 'happy-dom';
 
@@ -35,6 +36,35 @@ const [
   import('react-dom/client'),
   import('@fleetia/lagrange'),
 ]);
+const { renderToString } = await import('react-dom/server');
+const serverErrors = [];
+const originalConsoleError = console.error;
+console.error = (...args) => serverErrors.push(args);
+try {
+  const html = renderToString(
+    React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(NumberField, {
+        defaultValue: '1200',
+        onCommit: () => {},
+      }),
+      React.createElement(NumberField, {
+        value: '12',
+        stepping: true,
+        steppingKeys: 'arrows',
+        role: 'spinbutton',
+        commitRef: React.createRef(),
+        onCommit: () => {},
+      }),
+    ),
+  );
+  assert.match(html, /value="1,200"/);
+  assert.match(html, /aria-valuenow="12"/);
+  assert.deepEqual(serverErrors, []);
+} finally {
+  console.error = originalConsoleError;
+}
 const container = window.document.createElement('div');
 const openChanges = [];
 const tileRef = React.createRef();
@@ -76,6 +106,9 @@ root.render(
       defaultValue: '0.2',
       step: 0.1,
       stepping: true,
+      steppingKeys: 'arrows',
+      min: 0,
+      max: 1,
       stepValidation: 'none',
       role: 'spinbutton',
       onCommit: (value, details) => numberCommits.push([value, details.reason]),
@@ -90,6 +123,7 @@ root.render(
     React.createElement(NumberField, {
       ref: optimisticNumberRef,
       value: '10.25',
+      name: 'optimistic-number',
       stepping: true,
       role: 'spinbutton',
       onCommit: (value, details) =>
@@ -125,6 +159,20 @@ assert.deepEqual(numberCommits, [[0.3, 'step']]);
 assert.equal(numberControls.current.commit(), true);
 assert.equal(numberControls.current.commit(), true);
 assert.deepEqual(numberDrafts, []);
+for (const key of ['PageUp', 'PageDown', 'Home', 'End']) {
+  assert.equal(
+    numberRef.current.dispatchEvent(
+      new window.KeyboardEvent('keydown', {
+        key,
+        bubbles: true,
+        cancelable: true,
+      }),
+    ),
+    true,
+  );
+}
+assert.equal(numberRef.current.value, '0.3');
+assert.deepEqual(numberCommits, [[0.3, 'step']]);
 
 assert.equal(legacyNumberRef.current.getAttribute('aria-valuenow'), null);
 assert.equal(
@@ -139,6 +187,8 @@ assert.equal(
 );
 assert.equal(legacyNumberRef.current.value, '12');
 
+optimisticNumberRef.current.focus();
+await new Promise((resolve) => window.setTimeout(resolve, 0));
 for (const key of ['ArrowUp', 'ArrowDown', 'ArrowUp']) {
   optimisticNumberRef.current.dispatchEvent(
     new window.KeyboardEvent('keydown', { key, bubbles: true }),
@@ -161,6 +211,17 @@ assert.equal(
     }),
   ),
   true,
+);
+optimisticNumberRef.current.blur();
+await new Promise((resolve) => window.setTimeout(resolve, 0));
+assert.equal(optimisticNumberRef.current.value, '10.25');
+assert.equal(
+  optimisticNumberRef.current.getAttribute('aria-valuenow'),
+  '10.25',
+);
+assert.equal(
+  container.querySelector('input[name="optimistic-number"]').value,
+  '10.25',
 );
 
 root.unmount();
