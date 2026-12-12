@@ -166,6 +166,21 @@ const DESKTOP_CASES: readonly Omit<StoryVisualCase, 'viewport'>[] = [
     snapshot: 'choice-group-states-desktop.png',
   },
   {
+    id: 'components-segmentedcontrol--default',
+    name: 'SegmentedControl default',
+    snapshot: 'segmented-control-default-desktop.png',
+  },
+  {
+    id: 'components-segmentedcontrol--variants',
+    name: 'SegmentedControl variants',
+    snapshot: 'segmented-control-variants-desktop.png',
+  },
+  {
+    id: 'components-segmentedcontrol--states',
+    name: 'SegmentedControl states',
+    snapshot: 'segmented-control-states-desktop.png',
+  },
+  {
     id: 'components-datefield--default',
     name: 'DateField default',
     snapshot: 'date-field-default-desktop.png',

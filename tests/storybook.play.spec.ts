@@ -151,6 +151,16 @@ const STORY_PLAY_CASES: readonly StoryPlayCase[] = [
     },
   },
   {
+    id: 'components-segmentedcontrol--accessibility',
+    name: 'SegmentedControl arrow navigation',
+    assertComplete: async (page) => {
+      const selectedSegment = page.getByRole('radio', { name: '전체' });
+
+      await expect(selectedSegment).toHaveAttribute('aria-checked', 'true');
+      await expect(selectedSegment).toBeFocused();
+    },
+  },
+  {
     id: 'components-datefield--accessibility',
     name: 'DateField keyboard focus',
     assertComplete: async (page) => {

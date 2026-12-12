@@ -28,6 +28,7 @@ export * from './Rule';
 export * from './SaveStatus';
 export * from './Section';
 export * from './SectionHeader';
+export * from './SegmentedControl';
 export * from './Select';
 export * from './StatusMarker';
 export * from './Switch';
