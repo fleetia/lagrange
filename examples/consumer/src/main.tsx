@@ -55,6 +55,7 @@ export function ConsumerApp(): ReactElement {
             step={0.1}
             stepValidation="none"
             stepping
+            steppingKeys="arrows"
             role="spinbutton"
             onDraftChange={setPreview}
             onCommit={(next) => setSize(next === null ? '' : String(next))}

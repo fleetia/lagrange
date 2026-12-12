@@ -14,7 +14,6 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -77,6 +76,8 @@ export type NumberFieldProps = Omit<
   stepValidation?: 'multiple' | 'none';
   /** Enables keyboard stepping. Defaults to false regardless of role. */
   stepping?: boolean;
+  /** Defaults to all. arrows leaves PageUp, PageDown, Home and End untouched. */
+  steppingKeys?: 'all' | 'arrows';
   suffix?: ReactNode;
   validate?: (value: number, raw: string) => string | undefined | null;
   value?: string;
@@ -265,6 +266,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       role,
       stepValidation = 'multiple',
       stepping = false,
+      steppingKeys = 'all',
       suffix,
       value,
       validate,
@@ -295,7 +297,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
     }
     const pendingDraftRef = useRef<{ text: string } | null>(null);
     const committedValueRef = useRef(value ?? defaultValue);
-    const lastValidValueRef = useRef<number | null>(null);
     const lastDraftNotificationRef = useRef<number | null | undefined>(
       undefined,
     );
@@ -356,26 +357,21 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       [ref],
     );
 
-    useLayoutEffect(() => {
+    useEffect(() => {
       draftCallbackRef.current = onDraftChange;
     });
 
-    useLayoutEffect(() => {
+    useEffect(() => {
       pendingDraftRef.current = null;
-      lastValidValueRef.current = null;
       if (lastDraftNotificationRef.current !== undefined) {
         lastDraftNotificationRef.current = undefined;
         draftCallbackRef.current?.(undefined);
       }
-    }, [value, hasCommitHandler, resetKey]);
+    }, [value, uncontrolledRawValue, hasCommitHandler, resetKey]);
 
-    useLayoutEffect(() => {
+    useEffect(() => {
       committedValueRef.current = value ?? uncontrolledRawValue;
-      const number = parseNumericValue(rawValue);
-      if (number !== null && Number.isFinite(number)) {
-        lastValidValueRef.current = number;
-      }
-    }, [value, uncontrolledRawValue, rawValue, hasCommitHandler, resetKey]);
+    }, [value, uncontrolledRawValue, hasCommitHandler, resetKey]);
 
     useEffect(() => {
       mountedRef.current = true;
@@ -416,9 +412,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           setCommitError(false);
           pendingDraftRef.current = null;
           committedValueRef.current = defaultValue;
-          const number = parseNumericValue(defaultValue);
-          lastValidValueRef.current =
-            number !== null && Number.isFinite(number) ? number : null;
           composingRef.current = false;
           if (lastDraftNotificationRef.current !== undefined) {
             lastDraftNotificationRef.current = undefined;
@@ -470,9 +463,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       setIsFocused(true);
       if (onCommit && !pendingDraftRef.current) {
         committedValueRef.current = rawValue;
-        const number = parseNumericValue(rawValue);
-        lastValidValueRef.current =
-          number !== null && Number.isFinite(number) ? number : null;
         setDraft(rawValue);
         setSteppedValue(null);
       }
@@ -483,10 +473,11 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       composingRef.current = false;
       onBlur?.(event);
       if (!event.defaultPrevented && onCommit) {
-        commit('blur');
+        commit('blur', event.currentTarget.value);
       }
       setIsFocused(false);
       finishDraft();
+      setSteppedValue(null);
       setCommitError(false);
     }
 
@@ -561,29 +552,24 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       return false;
     }
 
-    function commit(reason: NumberFieldCommitDetails['reason']): boolean {
+    function commit(
+      reason: NumberFieldCommitDetails['reason'],
+      text = pendingDraftRef.current?.text ?? '',
+    ): boolean {
       const pending = pendingDraftRef.current;
-      if (!onCommit || !pending) {
+      if (!onCommit || (reason !== 'step' && !pending)) {
         return true;
       }
       if (reason === 'imperative' && isEditingBlocked()) {
         return false;
       }
-      const { text } = pending;
       const number = parseNumericValue(text);
-      let error: ReturnType<typeof validationError>;
-      try {
-        error = validationError(text, number);
-      } catch (error) {
-        if (reason === 'step') {
-          finishDraft();
-          setCommitError(false);
-        }
-        throw error;
-      }
+      const error = validationError(text, number);
       if (error) {
-        finishDraft();
-        setDraft(committedValueRef.current);
+        if (reason !== 'step') {
+          finishDraft();
+          setDraft(committedValueRef.current);
+        }
         setCommitError(reason !== 'step');
         onCommitError?.(text, error.message, { kind: error.kind });
         return false;
@@ -598,9 +584,6 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
         setUncontrolledRawValue(next);
       }
       committedValueRef.current = next;
-      if (number !== null) {
-        lastValidValueRef.current = number;
-      }
       pendingDraftRef.current = null;
       setDraft(null);
       setSteppedValue(reason === 'step' ? next : null);
@@ -610,20 +593,15 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       return true;
     }
 
-    useLayoutEffect(() => {
-      actionsRef.current = {
-        commit: () => commit('imperative'),
-        cancel: () => {
-          finishDraft();
-          setSteppedValue(null);
-          setCommitError(false);
-        },
-        hasDraft: () => pendingDraftRef.current !== null,
-      };
-      return () => {
-        actionsRef.current = null;
-      };
-    });
+    useImperativeHandle(actionsRef, () => ({
+      commit: () => commit('imperative'),
+      cancel: () => {
+        finishDraft();
+        setSteppedValue(null);
+        setCommitError(false);
+      },
+      hasDraft: () => pendingDraftRef.current !== null,
+    }));
     const [handle] = useState<NumberFieldHandle>(() => ({
       commit: () => actionsRef.current?.commit() ?? false,
       cancel: () => actionsRef.current?.cancel(),
@@ -643,12 +621,15 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       if (event.key === 'Enter') {
         if (onCommit && pendingDraftRef.current) {
           event.preventDefault();
-          commit('enter');
+          commit('enter', event.currentTarget.value);
         }
         return;
       }
       if (
         !stepping ||
+        (steppingKeys === 'arrows' &&
+          event.key !== 'ArrowUp' &&
+          event.key !== 'ArrowDown') ||
         isEditingBlocked() ||
         event.altKey ||
         event.ctrlKey ||
@@ -665,10 +646,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
         Number.isFinite(stepSize) &&
         stepSize > 0;
       const parsed = parseNumericValue(event.currentTarget.value);
-      const current =
-        parsed !== null && Number.isFinite(parsed)
-          ? parsed
-          : (lastValidValueRef.current ?? effectiveLower ?? 0);
+      const current = parsed !== null && Number.isFinite(parsed) ? parsed : 0;
       const base = lower ?? 0;
       let next: number;
       let direction = 0;
@@ -688,10 +666,10 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
           break;
         }
         case 'Home':
-          if (lower === undefined) {
+          if (effectiveLower === undefined) {
             return;
           }
-          next = effectiveLower ?? lower;
+          next = effectiveLower;
           break;
         case 'End':
           if (upper === undefined) {
@@ -719,8 +697,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       if (
         !Number.isFinite(next) ||
         next === parsed ||
-        (direction > 0 && next <= current) ||
-        (direction < 0 && next >= current) ||
+        (direction > 0 && next < current) ||
+        (direction < 0 && next > current) ||
         (effectiveLower !== undefined && next < effectiveLower) ||
         (upper !== undefined && next > upper) ||
         (hasStepGrid && !isStepAligned(next, base, increment))
@@ -729,8 +707,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(
       }
       const text = stepText(next);
       if (onCommit) {
-        pendingDraftRef.current = { text };
-        if (commit('step')) {
+        if (commit('step', text)) {
           event.preventDefault();
           onRawValueChange?.(text);
         }

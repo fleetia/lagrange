@@ -127,6 +127,7 @@ export const fixture = (
         defaultValue="10.25"
         role="spinbutton"
         stepping
+        steppingKeys="arrows"
         step={0.1}
         stepValidation="none"
         onCommit={commitNumber}
@@ -141,6 +142,7 @@ export const fixture = (
     <FormField label="Fractional amount without a step grid">
       <NumberField
         stepping
+        steppingKeys="all"
         role="spinbutton"
         defaultValue="10.25"
         onCommit={(value) => legacyCommitWithOption(value)}

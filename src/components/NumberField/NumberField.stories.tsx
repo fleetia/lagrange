@@ -19,7 +19,7 @@ const meta = {
     docs: {
       description: {
         component:
-          '편집 중에는 숫자 문자열을 보존하고 blur 뒤 포맷합니다. stepping은 role과 무관하게 기본 off이며 spinbutton에는 stepping을 함께 지정합니다. 방향키는 한 단계, Page 키는 10단계이고 Shift 조합은 모두 기존 편집 동작을 유지합니다. stepValidation="none"은 배수 검증만 끄고 소수를 정확히 더합니다. onDraftChange는 숫자·null·종료 시 undefined를 알리며 commitRef는 포커스 이동 없이 확정·취소합니다.',
+          '편집 중에는 숫자 문자열을 보존하고 blur 뒤 포맷합니다. stepping은 role과 무관하게 기본 off이며 spinbutton에는 stepping을 함께 지정합니다. steppingKeys="all"은 방향키 한 단계·Page 키 10단계·Home/End 경계 이동을, "arrows"는 위아래 방향키만 처리합니다. Shift 조합은 기존 편집 동작을 유지합니다. 거부된 증감은 초안을 유지하고 controlled 증감의 낙관적 표시는 blur에서 prop 값으로 돌아갑니다. stepValidation="none"은 배수 검증만 끕니다.',
       },
     },
   },
@@ -27,6 +27,15 @@ const meta = {
   args: {
     'aria-label': '수량',
     defaultValue: '12500.50',
+  },
+  argTypes: {
+    stepping: { control: 'boolean' },
+    steppingKeys: {
+      control: 'select',
+      options: ['all', 'arrows'],
+      table: { defaultValue: { summary: 'all' } },
+    },
+    stepValidation: { control: 'select', options: ['multiple', 'none'] },
   },
 } satisfies Meta<typeof NumberField>;
 
@@ -299,6 +308,31 @@ export const KeyboardStepping: Story = {
     ).toBeVisible();
     await userEvent.keyboard('{End}');
     await expect(input).toHaveValue('72');
+  },
+};
+
+export const ArrowsOnly: Story = {
+  args: {
+    defaultValue: '10.25',
+    stepping: true,
+    steppingKeys: 'arrows',
+    step: 0.1,
+    stepValidation: 'none',
+    min: 0,
+    max: 72,
+    role: 'spinbutton',
+    suffix: 'pt',
+  },
+  render: Default.render,
+  play: async ({ canvas, userEvent }): Promise<void> => {
+    const input = canvas.getByRole('spinbutton', { name: '수량' });
+    await userEvent.click(input);
+    await userEvent.keyboard('{ArrowUp}');
+    await expect(input).toHaveValue('10.35');
+    await userEvent.keyboard('{PageUp}{PageDown}{Home}{End}');
+    await expect(input).toHaveValue('10.35');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect(input).toHaveValue('10.25');
   },
 };
 

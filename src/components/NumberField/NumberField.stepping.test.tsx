@@ -21,6 +21,166 @@ import { NumberField, type NumberFieldHandle } from './NumberField';
 afterEach(cleanup);
 
 describe('NumberField stepping', () => {
+  it.each(['reject', 'throw'])(
+    'preserves a typed draft when step validation returns %s',
+    (outcome) => {
+      const failure = new Error('Unavailable');
+      const errors: unknown[] = [];
+      const onError = (event: ErrorEvent): void => {
+        errors.push(event.error);
+        event.preventDefault();
+      };
+      window.addEventListener('error', onError);
+      try {
+        const controls = createRef<NumberFieldHandle>();
+        const commit = vi.fn();
+        const draft = vi.fn();
+        const raw = vi.fn();
+        const error = vi.fn();
+        render(
+          <NumberField
+            stepping
+            defaultValue="12"
+            step={0.1}
+            commitRef={controls}
+            onCommit={commit}
+            onDraftChange={draft}
+            onRawValueChange={raw}
+            onCommitError={error}
+            validate={(value) => {
+              if (value !== 13.3) {
+                return undefined;
+              }
+              if (outcome === 'throw') {
+                throw failure;
+              }
+              return 'Reserved size';
+            }}
+          />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox');
+        fireEvent.focus(input);
+        fireEvent.change(input, { target: { value: '13.2' } });
+        raw.mockClear();
+        expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
+        expect(input.value).toBe('13.2');
+        expect(controls.current?.hasDraft()).toBe(true);
+        expect(draft.mock.calls).toEqual([[13.2]]);
+        expect(raw).not.toHaveBeenCalled();
+        expect(commit).not.toHaveBeenCalled();
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+        if (outcome === 'throw') {
+          expect(errors).toEqual([failure]);
+          expect(error).not.toHaveBeenCalled();
+        } else {
+          expect(errors).toEqual([]);
+          expect(error).toHaveBeenCalledExactlyOnceWith(
+            '13.3',
+            'Reserved size',
+            {
+              kind: 'validate',
+            },
+          );
+        }
+        act(() => {
+          expect(controls.current?.commit()).toBe(true);
+        });
+        expect(commit).toHaveBeenCalledExactlyOnceWith(13.2, {
+          reason: 'imperative',
+        });
+        expect(draft.mock.calls).toEqual([[13.2], [undefined]]);
+      } finally {
+        window.removeEventListener('error', onError);
+      }
+    },
+  );
+
+  it.each([false, true])(
+    'limits stepping to arrows in commit mode %s',
+    (commitMode) => {
+      const commit = vi.fn();
+      const raw = vi.fn();
+      render(
+        <NumberField
+          stepping
+          steppingKeys="arrows"
+          defaultValue="12"
+          min={0}
+          max={20}
+          onCommit={commitMode ? commit : undefined}
+          onRawValueChange={raw}
+        />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      fireEvent.focus(input);
+      for (const key of ['PageUp', 'PageDown', 'Home', 'End']) {
+        expect(fireEvent.keyDown(input, { key })).toBe(true);
+      }
+      expect(input.value).toBe('12');
+      expect(raw).not.toHaveBeenCalled();
+      expect(commit).not.toHaveBeenCalled();
+      expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(false);
+      expect(input.value).toBe('13');
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
+      expect(input.value).toBe('12');
+      expect(raw.mock.calls).toEqual([['13'], ['12']]);
+      expect(commit).toHaveBeenCalledTimes(commitMode ? 2 : 0);
+    },
+  );
+
+  it.each(['all', 'arrows'] as const)(
+    'ignores steppingKeys=%s when stepping is disabled',
+    (steppingKeys) => {
+      const raw = vi.fn();
+      render(
+        <NumberField
+          steppingKeys={steppingKeys}
+          defaultValue="12"
+          min={0}
+          max={20}
+          onRawValueChange={raw}
+        />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      for (const key of stepKeys) {
+        expect(fireEvent.keyDown(input, { key })).toBe(true);
+      }
+      expect(input.value).toBe('12');
+      expect(raw).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([false, true])(
+    'uses zero for Home and the lower clamp when negatives are disabled (commit mode %s)',
+    (commitMode) => {
+      const commit = vi.fn();
+      const raw = vi.fn();
+      render(
+        <NumberField
+          stepping
+          role="spinbutton"
+          defaultValue="1"
+          allowNegative={false}
+          step={2}
+          onCommit={commitMode ? commit : undefined}
+          onRawValueChange={raw}
+        />,
+      );
+      const input = screen.getByRole<HTMLInputElement>('spinbutton');
+      expect(input.getAttribute('aria-valuemin')).toBe('0');
+      expect(fireEvent.keyDown(input, { key: 'Home' })).toBe(false);
+      expect(input.value).toBe('0');
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: '1' } });
+      expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
+      expect(input.value).toBe('0');
+      expect(input.getAttribute('aria-valuenow')).toBe('0');
+      expect(raw.mock.calls).toEqual([['0'], ['1'], ['0']]);
+      expect(commit).toHaveBeenCalledTimes(commitMode ? 2 : 0);
+    },
+  );
+
   it('keeps tiny stepped values numeric in the legacy string mode', () => {
     const raw = vi.fn();
     render(
@@ -39,39 +199,36 @@ describe('NumberField stepping', () => {
   });
 
   it.each([
-    ['0.2', 0.1, 'ArrowUp', false, 0.3],
-    ['0.3', 0.1, 'ArrowDown', false, 0.2],
-    ['10.25', 0.1, 'ArrowUp', false, 10.35],
-    ['-0.25', 0.1, 'ArrowDown', false, -0.35],
-    ['1.005', 0.01, 'ArrowUp', false, 1.015],
-    ['0.0000002', 1e-7, 'ArrowUp', false, '0.0000003'],
-    ['10', 0.1, 'PageUp', false, 11],
-    ['10', 0.1, 'PageDown', false, 9],
-    ['1000', 1e2, 'ArrowUp', false, 1100],
-  ])(
-    'steps %s by %s with %s (shift %s)',
-    (value, step, key, shiftKey, expected) => {
-      const commit = vi.fn();
-      render(
-        <NumberField
-          stepping
-          defaultValue={value}
-          step={step}
-          stepValidation="none"
-          onCommit={commit}
-        />,
-      );
-      const input = screen.getByRole<HTMLInputElement>('textbox');
-      fireEvent.focus(input);
-      expect(fireEvent.keyDown(input, { key, shiftKey })).toBe(false);
-      expect(input.value).toBe(String(expected));
-      expect(commit).toHaveBeenCalledExactlyOnceWith(Number(expected), {
-        reason: 'step',
-      });
-      fireEvent.blur(input);
-      expect(commit).toHaveBeenCalledTimes(1);
-    },
-  );
+    ['0.2', 0.1, 'ArrowUp', 0.3],
+    ['0.3', 0.1, 'ArrowDown', 0.2],
+    ['10.25', 0.1, 'ArrowUp', 10.35],
+    ['-0.25', 0.1, 'ArrowDown', -0.35],
+    ['1.005', 0.01, 'ArrowUp', 1.015],
+    ['0.0000002', 1e-7, 'ArrowUp', '0.0000003'],
+    ['10', 0.1, 'PageUp', 11],
+    ['10', 0.1, 'PageDown', 9],
+    ['1000', 1e2, 'ArrowUp', 1100],
+  ])('steps %s by %s with %s', (value, step, key, expected) => {
+    const commit = vi.fn();
+    render(
+      <NumberField
+        stepping
+        defaultValue={value}
+        step={step}
+        stepValidation="none"
+        onCommit={commit}
+      />,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.focus(input);
+    expect(fireEvent.keyDown(input, { key })).toBe(false);
+    expect(input.value).toBe(String(expected));
+    expect(commit).toHaveBeenCalledExactlyOnceWith(Number(expected), {
+      reason: 'step',
+    });
+    fireEvent.blur(input);
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
 
   it('clamps after rounding, preserves exact bounds, and skips repeated boundary commits', () => {
     const commit = vi.fn();
@@ -175,17 +332,17 @@ describe('NumberField stepping', () => {
     );
     const input = screen.getByRole<HTMLInputElement>('textbox');
     fireEvent.focus(input);
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(false);
     expect(input.value).toBe('12');
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(false);
     expect(input.value).toBe('12');
-    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
     expect(input.value).toBe('12');
     expect(change.mock.calls).toEqual([['13'], ['13'], ['11']]);
     expect(raw.mock.calls).toEqual(change.mock.calls);
   });
 
-  it('steps from the draft or falls back to the last committed value', () => {
+  it('steps from numeric drafts and restarts invalid drafts from zero', () => {
     const commit = vi.fn();
     render(
       <NumberField stepping defaultValue="12" step={0.1} onCommit={commit} />,
@@ -196,60 +353,24 @@ describe('NumberField stepping', () => {
     fireEvent.keyDown(input, { key: 'ArrowUp' });
     fireEvent.change(input, { target: { value: '-' } });
     fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(commit.mock.calls.map(([value]) => value)).toEqual([13.3, 13.4]);
-    expect(input.value).toBe('13.4');
+    expect(commit.mock.calls.map(([value]) => value)).toEqual([13.3, 0.1]);
+    expect(input.value).toBe('0.1');
   });
 
-  it('does not remember an uncommitted numeric draft as a fallback', () => {
+  it('does not reuse a typed or committed number after the field is cleared', () => {
     const commit = vi.fn();
     render(<NumberField stepping defaultValue="12" onCommit={commit} />);
     const input = screen.getByRole<HTMLInputElement>('textbox');
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '25' } });
-    fireEvent.change(input, { target: { value: '-' } });
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(input.value).toBe('13');
-    expect(commit).toHaveBeenCalledExactlyOnceWith(13, { reason: 'step' });
-  });
-
-  it.each(['resetKey', 'value'] as const)(
-    'forgets a previous record on %s changes',
-    (reset) => {
-      const commit = vi.fn();
-      const props = { stepping: true, min: 5, onCommit: commit };
-      const { rerender } = render(
-        <NumberField {...props} value="12" resetKey={0} />,
-      );
-      const input = screen.getByRole<HTMLInputElement>('textbox');
-      fireEvent.focus(input);
-      fireEvent.keyDown(input, { key: 'ArrowUp' });
-      rerender(
-        <NumberField
-          {...props}
-          value={reset === 'value' ? '' : '12'}
-          resetKey={reset === 'resetKey' ? 1 : 0}
-        />,
-      );
-      fireEvent.change(input, { target: { value: '' } });
-      fireEvent.keyDown(input, { key: 'ArrowUp' });
-      const expected = reset === 'value' ? 6 : 13;
-      expect(input.value).toBe(String(expected));
-      expect(commit).toHaveBeenLastCalledWith(expected, { reason: 'step' });
-    },
-  );
-
-  it('clears a remembered commit when resetKey changes on an empty record', () => {
-    const commit = vi.fn();
-    const props = { stepping: true, value: '', onCommit: commit };
-    const { rerender } = render(<NumberField {...props} resetKey={0} />);
-    const input = screen.getByRole<HTMLInputElement>('textbox');
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: '20' } });
     fireEvent.keyDown(input, { key: 'Enter' });
-    rerender(<NumberField {...props} resetKey={1} />);
+    fireEvent.change(input, { target: { value: '' } });
     fireEvent.keyDown(input, { key: 'ArrowUp' });
     expect(input.value).toBe('1');
-    expect(commit.mock.calls.map(([value]) => value)).toEqual([20, 1]);
+    expect(commit.mock.calls).toEqual([
+      [25, { reason: 'enter' }],
+      [1, { reason: 'step' }],
+    ]);
   });
 
   it.each([
@@ -444,6 +565,112 @@ describe('NumberField validation and accessibility', () => {
 });
 
 describe('real usage patterns', () => {
+  it.each([false, true])(
+    'preserves Toolbar composition with stepping %s',
+    (stepping) => {
+      const commit = vi.fn();
+      render(
+        <Toolbar label="Tools" role="toolbar" orientation="vertical">
+          <button>Before</button>
+          <NumberField
+            stepping={stepping}
+            defaultValue="12"
+            onCommit={commit}
+          />
+          <button>After</button>
+        </Toolbar>,
+      );
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      act(() => input.focus());
+      expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(!stepping);
+      expect(document.activeElement).toBe(input);
+      expect(input.value).toBe(stepping ? '13' : '12');
+      expect(fireEvent.keyDown(input, { key: 'ArrowLeft' })).toBe(true);
+      expect(
+        fireEvent.keyDown(input, { key: 'ArrowDown', shiftKey: true }),
+      ).toBe(true);
+      expect(document.activeElement).toBe(input);
+    },
+  );
+
+  it('preserves selection and modified shortcuts when stepping is enabled', () => {
+    const commit = vi.fn();
+    render(
+      <NumberField
+        stepping
+        defaultValue="12"
+        min={0}
+        max={20}
+        onCommit={commit}
+      />,
+    );
+    const input = screen.getByRole('textbox');
+    for (const key of stepKeys) {
+      for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
+        expect(fireEvent.keyDown(input, { key, [modifier]: true })).toBe(true);
+      }
+    }
+    for (const key of stepKeys) {
+      expect(fireEvent.keyDown(input, { key, shiftKey: true })).toBe(true);
+    }
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('blocks stepping and imperative commits through a disabled fieldset ancestor', () => {
+    const controls = createRef<NumberFieldHandle>();
+    const commit = vi.fn();
+    const { rerender } = render(
+      <fieldset>
+        <NumberField
+          stepping
+          defaultValue="12"
+          commitRef={controls}
+          onCommit={commit}
+        />
+      </fieldset>,
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: '14' } });
+    rerender(
+      <fieldset disabled>
+        <NumberField
+          stepping
+          defaultValue="12"
+          commitRef={controls}
+          onCommit={commit}
+        />
+      </fieldset>,
+    );
+    for (const key of stepKeys) {
+      expect(fireEvent.keyDown(input, { key })).toBe(true);
+    }
+    act(() => {
+      expect(controls.current?.commit()).toBe(false);
+    });
+    expect(input.value).toBe('14');
+    expect(controls.current?.hasDraft()).toBe(true);
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it('commits on composing blur and clears composition even without compositionend', () => {
+    const commit = vi.fn();
+    render(<NumberField stepping defaultValue="12" onCommit={commit} />);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.focus(input);
+    fireEvent.compositionStart(input);
+    fireEvent.change(input, { target: { value: '14' } });
+    expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(
+      true,
+    );
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.blur(input);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(14, { reason: 'blur' });
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(commit).toHaveBeenLastCalledWith(15, { reason: 'step' });
+  });
+
   it('keeps an imperative draft pending while editing is blocked', () => {
     const controls = createRef<NumberFieldHandle>();
     const commit = vi.fn();
@@ -661,34 +888,6 @@ describe('1.0 keyboard compatibility', () => {
     },
   );
 
-  it.each([false, true])(
-    'preserves Toolbar composition with stepping %s',
-    (stepping) => {
-      const commit = vi.fn();
-      render(
-        <Toolbar label="Tools" role="toolbar" orientation="vertical">
-          <button>Before</button>
-          <NumberField
-            stepping={stepping}
-            defaultValue="12"
-            onCommit={commit}
-          />
-          <button>After</button>
-        </Toolbar>,
-      );
-      const input = screen.getByRole<HTMLInputElement>('textbox');
-      act(() => input.focus());
-      expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(!stepping);
-      expect(document.activeElement).toBe(input);
-      expect(input.value).toBe(stepping ? '13' : '12');
-      expect(fireEvent.keyDown(input, { key: 'ArrowLeft' })).toBe(true);
-      expect(
-        fireEvent.keyDown(input, { key: 'ArrowDown', shiftKey: true }),
-      ).toBe(true);
-      expect(document.activeElement).toBe(input);
-    },
-  );
-
   it('preserves ColorPicker ChannelInput keys and Enter commits', () => {
     const change = vi.fn();
     render(
@@ -705,69 +904,10 @@ describe('1.0 keyboard compatibility', () => {
     }
     expect(red.value).toBe('102');
     expect(change).not.toHaveBeenCalled();
+    fireEvent.focus(red);
     fireEvent.change(red, { target: { value: '255' } });
     expect(fireEvent.keyDown(red, { key: 'Enter' })).toBe(false);
     expect(change).toHaveBeenCalledExactlyOnceWith('#ff3399');
-  });
-
-  it('preserves selection and modified shortcuts when stepping is enabled', () => {
-    const commit = vi.fn();
-    render(
-      <NumberField
-        stepping
-        defaultValue="12"
-        min={0}
-        max={20}
-        onCommit={commit}
-      />,
-    );
-    const input = screen.getByRole('textbox');
-    for (const key of stepKeys) {
-      for (const modifier of ['ctrlKey', 'metaKey', 'altKey']) {
-        expect(fireEvent.keyDown(input, { key, [modifier]: true })).toBe(true);
-      }
-    }
-    for (const key of stepKeys) {
-      expect(fireEvent.keyDown(input, { key, shiftKey: true })).toBe(true);
-    }
-    expect(commit).not.toHaveBeenCalled();
-  });
-
-  it('blocks stepping and imperative commits through a disabled fieldset ancestor', () => {
-    const controls = createRef<NumberFieldHandle>();
-    const commit = vi.fn();
-    const { rerender } = render(
-      <fieldset>
-        <NumberField
-          stepping
-          defaultValue="12"
-          commitRef={controls}
-          onCommit={commit}
-        />
-      </fieldset>,
-    );
-    const input = screen.getByRole<HTMLInputElement>('textbox');
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: '14' } });
-    rerender(
-      <fieldset disabled>
-        <NumberField
-          stepping
-          defaultValue="12"
-          commitRef={controls}
-          onCommit={commit}
-        />
-      </fieldset>,
-    );
-    for (const key of stepKeys) {
-      expect(fireEvent.keyDown(input, { key })).toBe(true);
-    }
-    act(() => {
-      expect(controls.current?.commit()).toBe(false);
-    });
-    expect(input.value).toBe('14');
-    expect(controls.current?.hasDraft()).toBe(true);
-    expect(commit).not.toHaveBeenCalled();
   });
 
   it.each(['readOnly', 'disabled'] as const)(
@@ -791,24 +931,6 @@ describe('1.0 keyboard compatibility', () => {
       expect(input.value).toBe('16');
     },
   );
-
-  it('commits on composing blur and clears composition even without compositionend', () => {
-    const commit = vi.fn();
-    render(<NumberField stepping defaultValue="12" onCommit={commit} />);
-    const input = screen.getByRole<HTMLInputElement>('textbox');
-    fireEvent.focus(input);
-    fireEvent.compositionStart(input);
-    fireEvent.change(input, { target: { value: '14' } });
-    expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(
-      true,
-    );
-    expect(commit).not.toHaveBeenCalled();
-    fireEvent.blur(input);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(14, { reason: 'blur' });
-    fireEvent.focus(input);
-    fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(commit).toHaveBeenLastCalledWith(15, { reason: 'step' });
-  });
 
   it.each([
     [NaN, undefined],
@@ -859,12 +981,12 @@ describe('1.0 keyboard compatibility', () => {
       fireEvent.change(input, { target: { value: '12' } });
       fireEvent.keyDown(input, { key: 'Enter' });
       if (max === -Infinity) {
-        expect(error).toHaveBeenCalledExactlyOnceWith('12', undefined, {
+        expect(error).toHaveBeenCalledExactlyOnceWith('10', undefined, {
           kind: 'max',
         });
         expect(commit).not.toHaveBeenCalled();
       } else {
-        expect(commit).toHaveBeenCalledExactlyOnceWith(12, { reason: 'enter' });
+        expect(commit).toHaveBeenCalledExactlyOnceWith(10, { reason: 'enter' });
         expect(error).not.toHaveBeenCalled();
       }
     },
@@ -902,11 +1024,78 @@ describe('1.0 keyboard compatibility', () => {
     expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })).toBe(true);
     expect(commit).not.toHaveBeenCalled();
     expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(14, { reason: 'enter' });
+    expect(commit).toHaveBeenCalledExactlyOnceWith(12, { reason: 'enter' });
   });
 });
 
 describe('decimal grid and bounds', () => {
+  describe.each([
+    'controlled string',
+    'uncontrolled string',
+    'controlled commit',
+    'uncontrolled commit',
+  ])('empty and invalid starting values in %s mode', (mode) => {
+    it.each([
+      ['', undefined, undefined, 1, 'ArrowUp', '1'],
+      ['-', undefined, undefined, 2, 'ArrowDown', '-2'],
+      ['', 8, undefined, 3, 'ArrowUp', '8'],
+      ['-', 8, undefined, 3, 'ArrowUp', '8'],
+      ['', 8, undefined, 3, 'ArrowDown', ''],
+      ['', -8, undefined, 3, 'ArrowUp', '1'],
+      ['', -8, undefined, 3, 'ArrowDown', '-2'],
+      ['', undefined, -8, 3, 'ArrowDown', '-9'],
+      ['', undefined, -8, 3, 'ArrowUp', ''],
+      ['', 0, undefined, 1, 'ArrowDown', '0'],
+    ])(
+      'steps %s between %s and %s by %s with %s to %s',
+      (initial, min, max, step, key, expected) => {
+        const changes = vi.fn();
+        const controlled = mode.startsWith('controlled');
+        const commitMode = mode.endsWith('commit');
+        function Field(): ReactElement {
+          const [value, setValue] = useState(initial);
+          return (
+            <NumberField
+              stepping
+              value={controlled ? value : undefined}
+              defaultValue={controlled ? undefined : initial}
+              min={min}
+              max={max}
+              step={step}
+              onCommit={
+                commitMode
+                  ? (next) => {
+                      const text = next === null ? '' : String(next);
+                      changes(text);
+                      setValue(text);
+                    }
+                  : undefined
+              }
+              onChange={
+                commitMode
+                  ? undefined
+                  : (event) => {
+                      changes(event.currentTarget.value);
+                      setValue(event.currentTarget.value);
+                    }
+              }
+            />
+          );
+        }
+        render(<Field />);
+        const input = screen.getByRole<HTMLInputElement>('textbox');
+        fireEvent.focus(input);
+        expect(fireEvent.keyDown(input, { key })).toBe(expected === initial);
+        expect(input.value).toBe(expected);
+        if (expected === initial) {
+          expect(changes).not.toHaveBeenCalled();
+        } else {
+          expect(changes).toHaveBeenCalledExactlyOnceWith(expected);
+        }
+      },
+    );
+  });
+
   it.each([
     ['12', 5, undefined, undefined, 'ArrowUp', '15'],
     ['12', 5, undefined, undefined, 'ArrowDown', '10'],
@@ -1005,7 +1194,7 @@ describe('decimal grid and bounds', () => {
     },
   );
 
-  it('uses the latest string value, then the last valid value, and forgets replaced records', () => {
+  it('uses the same empty and invalid string starting values after external replacements', () => {
     const raw = vi.fn();
     const change = vi.fn();
     const { rerender } = render(
@@ -1018,12 +1207,12 @@ describe('decimal grid and bounds', () => {
     );
     const input = screen.getByRole<HTMLInputElement>('textbox');
     fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(raw).toHaveBeenLastCalledWith('9');
+    expect(raw).toHaveBeenLastCalledWith('8');
     fireEvent.change(input, { target: { value: '20' } });
     fireEvent.change(input, { target: { value: '-' } });
     fireEvent.keyDown(input, { key: 'ArrowUp' });
-    expect(raw).toHaveBeenLastCalledWith('21');
-    expect(change).toHaveBeenLastCalledWith('21');
+    expect(raw).toHaveBeenLastCalledWith('8');
+    expect(change).toHaveBeenLastCalledWith('8');
     rerender(<NumberField stepping value="30" onRawValueChange={raw} />);
     rerender(<NumberField stepping value="" onRawValueChange={raw} />);
     fireEvent.keyDown(input, { key: 'ArrowDown' });
@@ -1050,7 +1239,7 @@ describe('controlled commit requests', () => {
     expect(input.value).toBe('13');
     expect(commit.mock.calls.map(([value]) => value)).toEqual([13, 14, 13, 13]);
     fireEvent.blur(input);
-    expect(input.value).toBe('13');
+    expect(input.value).toBe('12');
     fireEvent.focus(input);
     expect(input.value).toBe('12');
     rerender(<NumberField {...props} value="20" resetKey={1} />);
@@ -1063,45 +1252,64 @@ describe('controlled commit requests', () => {
     expect(commit).toHaveBeenCalledTimes(5);
   });
 
-  it('does not retain stale steps when only the latest asynchronous request is accepted', async () => {
+  it('accepts the latest delayed response and lets the parent ignore an older response', () => {
     const responses: Array<() => void> = [];
     const commit = vi.fn();
     function Delayed(): ReactElement {
       const [value, setValue] = useState('12');
+      const latest = useRef(0);
       return (
-        <NumberField
-          stepping
-          value={value}
-          onCommit={(next, details) => {
-            commit(next, details);
-            responses.push(() => setValue(String(next)));
-          }}
-        />
+        <form>
+          <NumberField
+            stepping
+            role="spinbutton"
+            name="size"
+            value={value}
+            onCommit={(next, details) => {
+              commit(next, details);
+              const request = ++latest.current;
+              responses.push(() => {
+                if (request === latest.current) {
+                  setValue(String(next));
+                }
+              });
+            }}
+          />
+        </form>
       );
     }
-    render(<Delayed />);
-    const input = screen.getByRole<HTMLInputElement>('textbox');
+    const { container } = render(<Delayed />);
+    const input = screen.getByRole<HTMLInputElement>('spinbutton');
+    const form = container.querySelector('form')!;
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    expect(input.value).toBe('14');
+    expect(input.getAttribute('aria-valuenow')).toBe('14');
+    expect(new FormData(form).get('size')).toBe('12');
+    fireEvent.blur(input);
+    expect(input.value).toBe('12');
+    expect(input.getAttribute('aria-valuenow')).toBe('12');
+    expect(new FormData(form).get('size')).toBe('12');
+    act(() => responses[1]?.());
+    expect(input.value).toBe('14');
+    expect(new FormData(form).get('size')).toBe('14');
+    act(() => responses[0]?.());
+    expect(input.value).toBe('14');
+    expect(input.getAttribute('aria-valuenow')).toBe('14');
+    expect(new FormData(form).get('size')).toBe('14');
+    fireEvent.focus(input);
     fireEvent.keyDown(input, { key: 'ArrowDown' });
-    await act(async () => {
-      responses[1]?.();
-    });
-    expect(input.value).toBe('12');
-    expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(false);
     expect(input.value).toBe('13');
-    await act(async () => {
-      responses[2]?.();
-    });
-    expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(false);
-    expect(input.value).toBe('12');
+    act(() => responses[2]?.());
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.blur(input);
+    expect(input.value).toBe('13');
+    expect(new FormData(form).get('size')).toBe('13');
     expect(commit.mock.calls).toEqual([
       [13, { reason: 'step' }],
-      [12, { reason: 'step' }],
+      [14, { reason: 'step' }],
       [13, { reason: 'step' }],
-      [12, { reason: 'step' }],
     ]);
   });
 
