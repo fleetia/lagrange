@@ -52,7 +52,7 @@ it.each(['Enter', 'blur'])(
       expect(commitError).not.toHaveBeenCalled();
       fireEvent.focus(input);
       fireEvent.keyDown(input, { key: 'Enter' });
-      expect(commit).toHaveBeenCalledExactlyOnceWith(14.5);
+      expect(commit).toHaveBeenCalledExactlyOnceWith(14.5, { reason: 'enter' });
       expect(validate).toHaveBeenCalledTimes(2);
     } finally {
       window.removeEventListener('error', handleError);
@@ -232,7 +232,7 @@ describe('NumberField commit editing', () => {
     rerender(<NumberField defaultValue="12" onCommit={commit} resetKey="b" />);
     expect(input.value).toBe('14');
     fireEvent.blur(input);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(14);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(14, { reason: 'enter' });
   });
 
   it.each(['허용된 조판 크기가 아닙니다.', ''])(
@@ -257,7 +257,9 @@ describe('NumberField commit editing', () => {
       fireEvent.change(input, { target: { value: ' 014.0 ' } });
       fireEvent.keyDown(input, { key: 'Enter' });
       expect(validate).toHaveBeenCalledExactlyOnceWith(14, ' 014.0 ');
-      expect(error).toHaveBeenCalledExactlyOnceWith(' 014.0 ', message);
+      expect(error).toHaveBeenCalledExactlyOnceWith(' 014.0 ', message, {
+        kind: 'validate',
+      });
       expect(commit).not.toHaveBeenCalled();
       expect(input.value).toBe('12');
       expect(input.getAttribute('aria-invalid')).toBe('true');
@@ -266,7 +268,7 @@ describe('NumberField commit editing', () => {
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '16' } });
       fireEvent.keyDown(input, { key: 'Enter' });
-      expect(commit).toHaveBeenCalledExactlyOnceWith(16);
+      expect(commit).toHaveBeenCalledExactlyOnceWith(16, { reason: 'enter' });
     },
   );
 
@@ -290,17 +292,19 @@ describe('NumberField commit editing', () => {
     fireEvent.change(input, { target: { value: '12.1' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(validate).not.toHaveBeenCalled();
-    expect(error).toHaveBeenLastCalledWith('12.1');
+    expect(error).toHaveBeenLastCalledWith('12.1', undefined, { kind: 'step' });
     fireEvent.change(input, { target: { value: '14' } });
     fireEvent.blur(input);
-    expect(error).toHaveBeenLastCalledWith('14', '사용할 수 없는 크기');
+    expect(error).toHaveBeenLastCalledWith('14', '사용할 수 없는 크기', {
+      kind: 'validate',
+    });
     expect(input.value).toBe('12');
     expect(input.hasAttribute('aria-invalid')).toBe(false);
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     expect(validate).toHaveBeenCalledTimes(1);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(null);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(null, { reason: 'enter' });
   });
 
   it('preserves draft strings and commits once on Enter then blur', () => {
@@ -329,14 +333,21 @@ describe('NumberField commit editing', () => {
     expect(commit).not.toHaveBeenCalled();
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.blur(input);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(13.5);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(13.5, { reason: 'enter' });
     expect(input.value).toBe('13.5');
     expect(input.type).toBe('text');
   });
 
-  it.each(['73', '7', '12.1', '-', '1.2.3', 'Infinity'])(
+  it.each([
+    ['73', 'max'],
+    ['7', 'min'],
+    ['12.1', 'step'],
+    ['-', 'format'],
+    ['1.2.3', 'format'],
+    ['Infinity', 'format'],
+  ])(
     'rejects %s and restores the committed value with invalid feedback',
-    (value) => {
+    (value, kind) => {
       const commit = vi.fn();
       const error = vi.fn();
       render(
@@ -357,7 +368,7 @@ describe('NumberField commit editing', () => {
       fireEvent.keyDown(input, { key: 'Enter' });
       expect(input.value).toBe('12');
       expect(input.getAttribute('aria-invalid')).toBe('true');
-      expect(error).toHaveBeenCalledExactlyOnceWith(value);
+      expect(error).toHaveBeenCalledExactlyOnceWith(value, undefined, { kind });
       expect(commit).not.toHaveBeenCalled();
       fireEvent.blur(input);
       expect(input.hasAttribute('aria-invalid')).toBe(false);
@@ -365,7 +376,7 @@ describe('NumberField commit editing', () => {
       fireEvent.change(input, { target: { value: '14' } });
       expect(input.hasAttribute('aria-invalid')).toBe(false);
       fireEvent.blur(input);
-      expect(commit).toHaveBeenCalledExactlyOnceWith(14);
+      expect(commit).toHaveBeenCalledExactlyOnceWith(14, { reason: 'blur' });
     },
   );
 
@@ -381,7 +392,7 @@ describe('NumberField commit editing', () => {
     expect(input.value).toBe('14');
     fireEvent.change(input, { target: { value: '' } });
     fireEvent.blur(input);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(null);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(null, { reason: 'blur' });
   });
 });
 
@@ -404,7 +415,7 @@ it('keeps committed exponential values numeric and submits only the accepted val
   const form = container.querySelector('form')!;
   expect(new FormData(form).get('scale')).toBe('12');
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(commit).toHaveBeenCalledExactlyOnceWith(1e21);
+  expect(commit).toHaveBeenCalledExactlyOnceWith(1e21, { reason: 'enter' });
   expect(input.value).toBe('1e+21');
   expect(new FormData(form).get('scale')).toBe('1e+21');
 });
@@ -453,7 +464,9 @@ it('clears unedited drafts and rejected blur drafts while preserving formatted d
   fireEvent.blur(input);
   expect(input.value).toBe('1,000');
   expect(input.hasAttribute('aria-invalid')).toBe(false);
-  expect(error).toHaveBeenCalledExactlyOnceWith('bad');
+  expect(error).toHaveBeenCalledExactlyOnceWith('bad', undefined, {
+    kind: 'format',
+  });
   expect(commit).not.toHaveBeenCalled();
 });
 
@@ -471,31 +484,34 @@ it.each([
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: text } });
     expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
-    expect(commit).toHaveBeenCalledExactlyOnceWith(expected);
+    expect(commit).toHaveBeenCalledExactlyOnceWith(expected, {
+      reason: 'enter',
+    });
     expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(true);
   },
 );
 
-it.each(['10,00', '100000000.015', '0.00000031'])(
-  'rejects malformed grouping or off-step text %s',
-  (text) => {
-    const commit = vi.fn();
-    const error = vi.fn();
-    render(
-      <NumberField
-        onCommit={commit}
-        onCommitError={error}
-        step={text.startsWith('0.') ? 0.0000001 : 0.01}
-      />,
-    );
-    const input = screen.getByRole('textbox');
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: text } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    expect(commit).not.toHaveBeenCalled();
-    expect(error).toHaveBeenCalledWith(text);
-  },
-);
+it.each([
+  ['10,00', 'format'],
+  ['100000000.015', 'step'],
+  ['0.00000031', 'step'],
+])('rejects malformed grouping or off-step text %s', (text, kind) => {
+  const commit = vi.fn();
+  const error = vi.fn();
+  render(
+    <NumberField
+      onCommit={commit}
+      onCommitError={error}
+      step={text.startsWith('0.') ? 0.0000001 : 0.01}
+    />,
+  );
+  const input = screen.getByRole('textbox');
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(commit).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledWith(text, undefined, { kind });
+});
 
 it('does not re-register form reset for a new inline commit handler', () => {
   const { container, rerender } = render(

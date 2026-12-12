@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import {
   Breadcrumb,
   Button,
@@ -23,6 +24,10 @@ import {
   ThemeRoot,
   type DataGridColumn,
   type DataTableColumn,
+  type NumberFieldCommitDetails,
+  type NumberFieldCommitErrorDetails,
+  type NumberFieldProps,
+  type NumberFieldHandle,
   type RadialBreakdownSegment,
 } from '@fleetia/lagrange';
 import {
@@ -84,6 +89,23 @@ const themeContractProbe = [
   createSelectIndicatorTexture('#4d2d57'),
 ].join('|');
 
+const numberControls = createRef<NumberFieldHandle>();
+const numberInput = createRef<HTMLInputElement>();
+const legacyCommit: NonNullable<NumberFieldProps['onCommit']> = (
+  _value: number | null,
+): void => {};
+legacyCommit(12, { reason: 'imperative' });
+
+const commitNumber = (
+  _value: number | null,
+  _details: NumberFieldCommitDetails,
+): void => {};
+
+const legacyCommitWithOption = (
+  _value: number | null,
+  _silent = false,
+): void => {};
+
 export const fixture = (
   <ThemeRoot
     data-theme-accent={fixtureTheme.semantic.color.content.accent}
@@ -98,6 +120,57 @@ export const fixture = (
     <FormField label="Amount">
       <NumberField defaultValue="6500" />
     </FormField>
+    <FormField label="Stepped amount">
+      <NumberField
+        ref={numberInput}
+        commitRef={numberControls}
+        defaultValue="10.25"
+        role="spinbutton"
+        stepping
+        step={0.1}
+        stepValidation="none"
+        onCommit={commitNumber}
+        onDraftChange={(_draft: number | null | undefined) => {}}
+        onCommitError={(
+          _raw: string,
+          _message?: string,
+          _details?: NumberFieldCommitErrorDetails,
+        ) => {}}
+      />
+    </FormField>
+    <FormField label="Fractional amount without a step grid">
+      <NumberField
+        stepping
+        role="spinbutton"
+        defaultValue="10.25"
+        onCommit={(value) => legacyCommitWithOption(value)}
+      />
+    </FormField>
+    <FormField label="Legacy spinbutton without stepping">
+      <NumberField
+        role="spinbutton"
+        defaultValue="12"
+        onCommit={legacyCommit}
+      />
+    </FormField>
+    <>
+      <Button
+        onClick={() => {
+          numberControls.current?.commit();
+        }}
+      >
+        Commit number
+      </Button>
+      <Button
+        onClick={() => {
+          if (numberControls.current?.hasDraft()) {
+            numberControls.current.cancel();
+          }
+        }}
+      >
+        Cancel number
+      </Button>
+    </>
     <Combobox
       aria-label="Category"
       options={[{ label: 'Food', value: 'food' }]}
