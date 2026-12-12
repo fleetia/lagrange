@@ -1,1 +1,6 @@
-export { Dialog, type DialogProps, type DialogSize } from './Dialog';
+export {
+  Dialog,
+  type DialogProps,
+  type DialogReturnFocus,
+  type DialogSize,
+} from './Dialog';

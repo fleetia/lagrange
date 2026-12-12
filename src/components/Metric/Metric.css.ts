@@ -1,14 +1,12 @@
 import { style, styleVariants } from '@vanilla-extract/css';
 
-import { componentVars, semanticVars } from '../../theme/themeContract.css';
+import { semanticVars } from '../../theme/themeContract.css';
 
 export const metric = style({
   display: 'grid',
   minWidth: 0,
   gap: semanticVars.space.xxs,
   margin: 0,
-  paddingBlockEnd: semanticVars.space.sm,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.rule.subtle}`,
 });
 
 export const align = styleVariants({

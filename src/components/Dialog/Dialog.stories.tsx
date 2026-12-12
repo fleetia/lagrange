@@ -8,6 +8,8 @@ import { Button } from '../Button/Button';
 import { Stack } from '../Layout/Layout';
 import { Text } from '../Typography/Typography';
 import { Dialog, type DialogSize } from './Dialog';
+import { Combobox } from '../Combobox/Combobox';
+import { DataGrid } from '../DataGrid/DataGrid';
 
 type DialogExampleProps = {
   children: ReactNode;
@@ -189,3 +191,81 @@ export const Accessibility: Story = {
     ).toBeVisible();
   },
 };
+
+function EditorSheetExample(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const editorRef = useRef<HTMLTextAreaElement | null>(null);
+  return (
+    <ThemeRoot className="lagrange-story lagrange-story--compact">
+      <textarea aria-label="Manuscript" ref={editorRef} />
+      <Button onClick={() => setOpen(true)}>Open sheet</Button>
+      <Dialog
+        title="Book settings"
+        isOpen={open}
+        onOpenChange={setOpen}
+        returnFocus={editorRef}
+        showCloseButton={false}
+        closeOnEscape={false}
+        closeOnBackdropClick={false}
+        bodyPadding="none"
+        position="top"
+        footer={<Button onClick={() => setOpen(false)}>Done</Button>}
+      >
+        <Stack gap="lg">
+          {Array.from({ length: 50 }, (_, index) => (
+            <Text key={index}>Setting {index + 1}</Text>
+          ))}
+        </Stack>
+        <Text role="alert" tone="critical">
+          Notifications belong inside the modal.
+        </Text>
+      </Dialog>
+    </ThemeRoot>
+  );
+}
+export const EditorSheet: Story = {
+  render: (): ReactElement => <EditorSheetExample />,
+};
+
+function EscapeOwnershipExample(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [escapes, setEscapes] = useState(0);
+  return (
+    <ThemeRoot>
+      <Button onClick={() => setOpen(true)}>Open editor</Button>
+      <Dialog
+        title="Escape ownership"
+        isOpen={open}
+        onOpenChange={setOpen}
+        closeOnEscape={false}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            setEscapes((count) => count + 1);
+          }
+        }}
+      >
+        <Combobox
+          aria-label="Font"
+          options={[{ value: 'serif', label: 'Serif' }]}
+        />
+        <DataGrid
+          aria-label="Sizes"
+          rows={[{ id: 'size', value: '12' }]}
+          getRowKey={(row) => row.id}
+          columns={[
+            {
+              id: 'value',
+              header: 'Size',
+              getEditValue: (row) => row.value,
+              renderCell: (row) => row.value,
+            },
+          ]}
+        />
+        <output aria-label="Received Escapes">{escapes}</output>
+        <Button onClick={() => setOpen(false)}>Done</Button>
+      </Dialog>
+    </ThemeRoot>
+  );
+}
+
+export const EscapeOwnership: Story = { render: EscapeOwnershipExample };

@@ -8,6 +8,7 @@ import type {
 import clsx from 'clsx';
 
 import * as styles from './DataTable.css';
+import * as tableStyles from '../table.css';
 
 export type DataTableAlign = 'start' | 'center' | 'end';
 export type DataTableRowTone = 'default' | 'selected' | 'muted' | 'critical';
@@ -16,6 +17,7 @@ export type DataTableColumn<TData> = {
   align?: DataTableAlign;
   header: ReactNode;
   id: string;
+  rowHeader?: boolean;
   renderCell: (row: TData, rowIndex: number) => ReactNode;
   width?: CSSProperties['width'];
 };
@@ -32,6 +34,7 @@ export type DataTableProps<TData> = Omit<
   getRowTone?: (row: TData, rowIndex: number) => DataTableRowTone;
   rows: readonly TData[];
   totals?: readonly ReactNode[];
+  variant?: 'default' | 'matrix';
 };
 
 type StructuralBoundaryProps = {
@@ -58,11 +61,15 @@ export function DataTable<TData>({
   getRowTone,
   rows,
   totals,
+  variant = 'default',
   ...tableProps
 }: DataTableProps<TData>): ReactElement {
   return (
     <div className={clsx(styles.container, containerClassName)}>
-      <table className={clsx(styles.table, className)} {...tableProps}>
+      <table
+        className={clsx(styles.table, tableStyles.variant[variant], className)}
+        {...tableProps}
+      >
         {caption ? (
           <caption className={styles.caption}>{caption}</caption>
         ) : null}
@@ -72,6 +79,7 @@ export function DataTable<TData>({
               <th
                 className={clsx(
                   styles.headerCell,
+                  column.rowHeader && tableStyles.rowHeaderColumn,
                   styles.align[column.align ?? 'start'],
                 )}
                 key={column.id}
@@ -102,17 +110,21 @@ export function DataTable<TData>({
                   data-row-tone={tone}
                   key={getRowKey(row, rowIndex)}
                 >
-                  {columns.map((column) => (
-                    <td
-                      className={clsx(
-                        styles.bodyCell,
-                        styles.align[column.align ?? 'start'],
-                      )}
-                      key={column.id}
-                    >
-                      {column.renderCell(row, rowIndex)}
-                    </td>
-                  ))}
+                  {columns.map((column) => {
+                    const Cell = column.rowHeader ? 'th' : 'td';
+                    return (
+                      <Cell
+                        scope={column.rowHeader ? 'row' : undefined}
+                        className={clsx(
+                          styles.bodyCell,
+                          styles.align[column.align ?? 'start'],
+                        )}
+                        key={column.id}
+                      >
+                        {column.renderCell(row, rowIndex)}
+                      </Cell>
+                    );
+                  })}
                 </tr>
               );
             })
@@ -126,6 +138,7 @@ export function DataTable<TData>({
                 <td
                   className={clsx(
                     styles.totalCell,
+                    column.rowHeader && tableStyles.rowHeaderColumn,
                     styles.align[column.align ?? 'start'],
                   )}
                   key={column.id}

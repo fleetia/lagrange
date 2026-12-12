@@ -13,6 +13,13 @@ export const dialog = style({
   backgroundColor: componentVars.overlay.surface,
   border: `${semanticVars.border.width.hairline} solid ${componentVars.overlay.border}`,
   borderRadius: semanticVars.shape.radius.none,
+  selectors: {
+    '&[data-position="top"]': {
+      marginBlockStart: `var(--lagrange-dialog-top, ${semanticVars.space.xl})`,
+      marginBlockEnd: 'auto',
+      maxHeight: `calc(100dvh - var(--lagrange-dialog-top, ${semanticVars.space.xl}) - ${semanticVars.space.lg})`,
+    },
+  },
 });
 
 globalStyle(`${dialog}:not([open])`, {
@@ -24,9 +31,9 @@ globalStyle(`${dialog}::backdrop`, {
 });
 
 export const size = styleVariants({
-  small: { maxWidth: '24rem' },
-  medium: { maxWidth: '36rem' },
-  large: { maxWidth: '56rem' },
+  small: { maxWidth: 'var(--lagrange-dialog-width, 24rem)' },
+  medium: { maxWidth: 'var(--lagrange-dialog-width, 36rem)' },
+  large: { maxWidth: 'var(--lagrange-dialog-width, 56rem)' },
 });
 
 export const frame = style({
@@ -42,7 +49,6 @@ export const header = style({
   justifyContent: 'space-between',
   gap: semanticVars.space.md,
   padding: `${semanticVars.space.sm} ${semanticVars.space.lg}`,
-  borderBottom: `${semanticVars.border.width.hairline} double ${componentVars.overlay.border}`,
 });
 
 export const title = style({
@@ -52,7 +58,8 @@ export const title = style({
 
 export const body = style({
   minHeight: 0,
-  padding: semanticVars.space.lg,
+  padding: `var(--lagrange-dialog-body-padding, ${semanticVars.space.lg})`,
+  selectors: { '&[data-padding="none"]': { padding: 0 } },
   overflowY: 'auto',
 });
 
@@ -64,5 +71,4 @@ export const footer = style({
   justifyContent: 'flex-end',
   gap: semanticVars.space.sm,
   padding: `${semanticVars.space.sm} ${semanticVars.space.lg}`,
-  borderTop: `${semanticVars.border.width.hairline} dotted ${componentVars.overlay.border}`,
 });

@@ -1,6 +1,7 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
 import { componentVars, semanticVars } from '../../theme/themeContract.css';
+import { variant } from '../table.css';
 
 export const container = style({
   width: '100%',
@@ -73,23 +74,28 @@ export const rowTone = styleVariants({
 });
 
 export const bodyCell = style({
+  position: 'relative',
   boxSizing: 'border-box',
   height: componentVars.table.rowHeight,
   maxWidth: 0,
   padding: `${semanticVars.space.xs} ${semanticVars.space.sm}`,
   overflow: 'hidden',
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.table.rowDivider}`,
+  fontWeight: 'inherit',
   textOverflow: 'ellipsis',
   verticalAlign: 'middle',
   whiteSpace: 'nowrap',
 });
 
 export const align = styleVariants({
-  start: { textAlign: 'left' },
+  start: {
+    textAlign: 'left',
+    selectors: { [`${variant.matrix} &`]: { textAlign: 'start' } },
+  },
   center: { textAlign: 'center' },
   end: {
     textAlign: 'right',
     fontVariantNumeric: 'tabular-nums',
+    selectors: { [`${variant.matrix} &`]: { textAlign: 'end' } },
   },
 });
 
@@ -115,12 +121,16 @@ export const totalCell = style({
 export const emptyCell = style({
   padding: `${semanticVars.space.xl} ${semanticVars.space.sm}`,
   color: componentVars.table.emptyText,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.table.rowDivider}`,
   fontSize: semanticVars.typography.size.label,
   textAlign: 'center',
 });
 
-globalStyle(`${rowTone.selected} > ${bodyCell}:first-child`, {
-  paddingInlineStart: `calc(${semanticVars.space.sm} - 2px)`,
+globalStyle(`${rowTone.selected} > ${bodyCell}:first-child::before`, {
+  content: '',
+  position: 'absolute',
+  insetBlock: 0,
+  insetInlineStart: 0,
   borderInlineStart: `2px solid ${componentVars.table.rowSelectedIndicator}`,
+  pointerEvents: 'none',
+  '@media': { '(forced-colors: active)': { borderColor: 'Highlight' } },
 });

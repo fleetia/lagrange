@@ -24,7 +24,6 @@ const ROW_STYLE: CSSProperties = {
   alignItems: 'baseline',
   gap: tokens.space.lg,
   paddingBlock: tokens.space.sm,
-  borderBottom: `${tokens.border.hairline} dotted ${tokens.color.ruleMuted}`,
 };
 
 const TEXT_VARIANTS: readonly TextVariant[] = [
@@ -232,6 +231,19 @@ export const SemanticElements: Story = {
       <Text as="div">div · neutral text container</Text>
       <Text as="small" tone="muted" variant="caption">
         small · supplementary note
+      </Text>
+    </div>
+  ),
+};
+
+export const Feedback: Story = {
+  render: (): ReactElement => (
+    <div>
+      <Text as="p" variant="caption" tone="muted">
+        Choose a type size.
+      </Text>
+      <Text as="p" variant="caption" tone="critical">
+        The size is outside the allowed range.
       </Text>
     </div>
   ),

@@ -40,3 +40,8 @@ describe('SectionHeader', () => {
     expect(screen.queryByRole('separator')).toBeNull();
   });
 });
+
+it('preserves the default structural section boundary', () => {
+  render(<SectionHeader title="Book settings" />);
+  expect(screen.getByRole('separator')).toBeDefined();
+});

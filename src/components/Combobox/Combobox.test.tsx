@@ -174,3 +174,61 @@ describe('Combobox', () => {
     expect(input.getAttribute('aria-expanded')).toBe('true');
   });
 });
+
+it('lets a closed Escape bubble, optionally selects text on focus, and reopens the complete list', () => {
+  const escape = vi.fn();
+  const options = [
+    { value: 'a', label: 'Alpha' },
+    { value: 'b', label: 'Beta' },
+  ];
+  render(
+    <div onKeyDown={escape}>
+      <Combobox
+        aria-label="Font"
+        defaultValue="a"
+        options={options}
+        openOnFocus={false}
+        selectOnFocus
+      />
+    </div>,
+  );
+  const input = screen.getByRole<HTMLInputElement>('combobox');
+  fireEvent.focus(input);
+  expect(screen.queryByRole('listbox')).toBeNull();
+  expect(input.selectionStart).toBe(0);
+  expect(input.selectionEnd).toBe(5);
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(escape).toHaveBeenCalledTimes(1);
+  fireEvent.change(input, { target: { value: 'Bet' } });
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  fireEvent.keyDown(input, { key: 'Enter' });
+  expect(input.value).toBe('Beta');
+  fireEvent.keyDown(input, { key: 'ArrowDown' });
+  expect(screen.getAllByRole('option')).toHaveLength(2);
+  escape.mockClear();
+  fireEvent.keyDown(input, { key: 'Escape' });
+  expect(escape).not.toHaveBeenCalled();
+});
+
+it('preserves selectOnFocus through the first click mouseup only', () => {
+  render(
+    <Combobox
+      aria-label="Font"
+      options={[{ value: 'serif', label: 'Serif' }]}
+      defaultValue="serif"
+      selectOnFocus
+    />,
+  );
+  const input = screen.getByRole<HTMLInputElement>('combobox');
+  fireEvent.mouseDown(input, { button: 0 });
+  fireEvent.focus(input);
+  input.setSelectionRange(2, 2);
+  expect(fireEvent.mouseUp(input)).toBe(false);
+  expect(input.selectionStart).toBe(0);
+  expect(input.selectionEnd).toBe(5);
+  input.focus();
+  fireEvent.mouseDown(input, { button: 0 });
+  input.setSelectionRange(2, 2);
+  expect(fireEvent.mouseUp(input)).toBe(true);
+  expect(input.selectionStart).toBe(2);
+});

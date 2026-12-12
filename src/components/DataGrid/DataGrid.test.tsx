@@ -1,8 +1,20 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DataGrid } from './DataGrid';
 import type { DataGridColumn } from './types';
+import * as styles from './DataGrid.css';
+import * as tableStyles from '../table.css';
+import { Combobox } from '../Combobox/Combobox';
+import { NumberField } from '../NumberField/NumberField';
+import { Select } from '../Select/Select';
+import { TextField } from '../TextField/TextField';
 
 type Row = {
   amount: string;
@@ -37,6 +49,552 @@ const COLUMNS: readonly DataGridColumn<Row>[] = [
 afterEach(cleanup);
 
 describe('DataGrid', () => {
+  it.each([undefined, 'default', 'matrix'] as const)(
+    'applies the %s variant without changing row headers, sorting or alignment',
+    (variant) => {
+      const onSortChange = vi.fn();
+      render(
+        <DataGrid
+          variant={variant}
+          className="consumer-grid"
+          columns={COLUMNS.map((column, index) => ({
+            ...column,
+            rowHeader: index === 0,
+            align: index === 0 ? 'center' : column.align,
+          }))}
+          rows={ROWS}
+          getRowKey={(row) => row.id}
+          onSortChange={onSortChange}
+        />,
+      );
+      const grid = screen.getByRole('grid');
+      expect(
+        grid.classList.contains(tableStyles.variant[variant ?? 'default']),
+      ).toBe(true);
+      expect(grid.classList.contains('consumer-grid')).toBe(true);
+      expect(grid.hasAttribute('variant')).toBe(false);
+      const rowHeader = screen.getByRole('rowheader', { name: '카페라떼' });
+      expect(rowHeader.tagName).toBe('TH');
+      expect(rowHeader.getAttribute('scope')).toBe('row');
+      const header = screen.getByRole('columnheader', { name: '내용' });
+      expect(header.classList.contains(tableStyles.rowHeaderColumn)).toBe(true);
+      const columnHeaders = screen.getAllByRole('columnheader');
+      for (const [index, align] of (['center', 'end'] as const).entries()) {
+        expect(
+          columnHeaders[index]?.classList.contains(styles.align[align]),
+        ).toBe(true);
+        expect(
+          rowHeader.parentElement?.children[index]?.classList.contains(
+            styles.align[align],
+          ),
+        ).toBe(true);
+      }
+      fireEvent.click(screen.getByRole('button', { name: '내용' }));
+      expect(onSortChange).toHaveBeenCalledWith({
+        columnId: 'memo',
+        direction: 'ascending',
+      });
+    },
+  );
+
+  it('accepts a direct empty commit value with existing focus options in onDemand mode', async () => {
+    const handleCommit = vi.fn();
+    render(
+      <DataGrid
+        columns={[
+          {
+            ...COLUMNS[0]!,
+            renderEditor: ({ commit }) => (
+              <button
+                autoFocus
+                onClick={() => commit('', { restoreFocus: false })}
+              >
+                비우기
+              </button>
+            ),
+          },
+        ]}
+        getRowKey={(row) => row.id}
+        rows={ROWS.slice(0, 1)}
+        onCellCommit={handleCommit}
+      />,
+    );
+    const cell = screen.getByRole('gridcell');
+    fireEvent.doubleClick(cell);
+    fireEvent.click(screen.getByRole('button', { name: '비우기' }));
+    await act(async () => {});
+    expect(handleCommit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ value: '' }),
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(document.activeElement).not.toBe(cell);
+  });
+
+  it('leaves custom editor events to the consumer and preserves switching between cells', () => {
+    const commit = vi.fn();
+    render(
+      <DataGrid
+        columns={[
+          {
+            ...COLUMNS[0]!,
+            renderEditor: ({ ariaLabel, value }) => (
+              <TextField
+                aria-label={ariaLabel}
+                autoFocus
+                defaultValue={value}
+              />
+            ),
+          },
+        ]}
+        rows={ROWS}
+        getRowKey={(row) => row.id}
+        onCellCommit={commit}
+      />,
+    );
+    const cells = screen.getAllByRole('gridcell');
+    fireEvent.doubleClick(cells[0]!);
+    const input = screen.getByRole('textbox', { name: '내용 1' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.blur(input);
+    expect(screen.getByRole('textbox', { name: '내용 1' })).toBe(input);
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.doubleClick(cells[1]!);
+    expect(screen.getByRole('textbox', { name: '내용 2' })).toBeTruthy();
+    expect(screen.queryByRole('textbox', { name: '내용 1' })).toBeNull();
+  });
+
+  it('does not start click editing from read-only cells or interactive children', () => {
+    render(
+      <DataGrid
+        editTrigger="click"
+        columns={[
+          { ...COLUMNS[0]!, isEditable: false },
+          { ...COLUMNS[1]!, renderCell: () => <button>상세 보기</button> },
+        ]}
+        rows={ROWS.slice(0, 1)}
+        getRowKey={(row) => row.id}
+      />,
+    );
+    fireEvent.click(screen.getAllByRole('gridcell')[0]!);
+    const button = screen.getByRole('button');
+    act(() => button.focus());
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(button);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+  it('uses row headers in default editor names and preserves explicit labels', () => {
+    render(
+      <DataGrid
+        columns={[
+          {
+            id: 'memo',
+            header: '설정',
+            rowHeader: true,
+            renderCell: (row) => <strong>{row.memo}</strong>,
+          },
+          {
+            id: 'amount',
+            header: '값',
+            getEditValue: (row) => row.amount,
+            renderCell: (row) => row.amount,
+          },
+        ]}
+        getRowKey={(row: Row) => row.id}
+        rows={ROWS}
+      />,
+    );
+    const header = screen.getByRole('rowheader', { name: '카페라떼' });
+    expect(header.tagName).toBe('TH');
+    expect(header.getAttribute('scope')).toBe('row');
+    header.focus();
+    fireEvent.keyDown(header, { key: 'ArrowRight' });
+    fireEvent.keyDown(document.activeElement!, { key: 'F2' });
+    expect(screen.getByRole('textbox', { name: '카페라떼 값' })).toBe(
+      document.activeElement,
+    );
+  });
+
+  it('keeps single click as navigation by default and opens click editors with a pointer reason', async () => {
+    const column: DataGridColumn<Row> = {
+      ...COLUMNS[0]!,
+      renderEditor: ({
+        ariaLabel,
+        editReason,
+        value,
+        onValueChange,
+        commit,
+        cancel,
+      }) => (
+        <div
+          onKeyDown={(event) => {
+            if (
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing &&
+              event.keyCode !== 229 &&
+              event.key === 'Escape'
+            ) {
+              cancel();
+            }
+          }}
+        >
+          <Combobox
+            aria-label={ariaLabel}
+            autoFocus
+            openOnFocus={editReason === 'pointer'}
+            value={value}
+            options={[
+              { value: '카페라떼', label: '카페라떼' },
+              { value: '차', label: '차' },
+            ]}
+            onValueChange={(next) => {
+              onValueChange(next);
+              commit();
+            }}
+          />
+        </div>
+      ),
+    };
+    const commit = vi.fn();
+    const { rerender } = render(
+      <DataGrid
+        columns={[column]}
+        getRowKey={(row) => row.id}
+        rows={ROWS.slice(0, 1)}
+        onCellCommit={commit}
+      />,
+    );
+    const cell = screen.getByRole('gridcell');
+    fireEvent.click(cell);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    rerender(
+      <DataGrid
+        columns={[column]}
+        editTrigger="click"
+        getRowKey={(row) => row.id}
+        rows={ROWS.slice(0, 1)}
+        onCellCommit={commit}
+      />,
+    );
+    fireEvent.click(cell);
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    fireEvent.click(screen.getByRole('option', { name: /차/ }));
+    await act(async () => {});
+    expect(commit).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ value: '차' }),
+    );
+    expect(document.activeElement).toBe(cell);
+    fireEvent.keyDown(cell, { key: 'F2' });
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.getByRole('combobox').getAttribute('aria-expanded')).toBe(
+      'false',
+    );
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it.each(['Enter', 'Escape'])(
+    'ignores composing %s in cells and editors',
+    (key) => {
+      const commit = vi.fn();
+      render(
+        <DataGrid
+          columns={COLUMNS}
+          getRowKey={(row) => row.id}
+          rows={ROWS}
+          onCellCommit={commit}
+        />,
+      );
+      const cell = screen.getAllByRole('gridcell')[0]!;
+      fireEvent.keyDown(cell, { key: 'Enter', isComposing: true });
+      fireEvent.keyDown(cell, { key: 'Enter', keyCode: 229 });
+      expect(screen.queryByRole('textbox')).toBeNull();
+      fireEvent.keyDown(cell, { key: 'F2' });
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      fireEvent.change(input, { target: { value: '조합 중' } });
+      fireEvent.keyDown(input, { key, isComposing: true });
+      fireEvent.keyDown(input, { key, keyCode: 229 });
+      expect(screen.getByRole('textbox')).toBe(input);
+      expect(input.value).toBe('조합 중');
+      expect(commit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['default', 'custom'] as const)(
+    'does not reclaim outside focus after %s editor blur',
+    async (kind) => {
+      const commit = vi.fn();
+      const column: DataGridColumn<Row> = {
+        ...COLUMNS[0]!,
+        renderEditor:
+          kind === 'custom'
+            ? ({ ariaLabel, value, onValueChange, commit }) => (
+                <TextField
+                  autoFocus
+                  aria-label={ariaLabel}
+                  value={value}
+                  onChange={(event) => onValueChange(event.currentTarget.value)}
+                  onBlur={() => commit({ restoreFocus: false })}
+                />
+              )
+            : undefined,
+      };
+      render(
+        <>
+          <DataGrid
+            columns={[column]}
+            getRowKey={(row) => row.id}
+            rows={ROWS.slice(0, 1)}
+            onCellCommit={commit}
+          />
+          <button>외부</button>
+        </>,
+      );
+      fireEvent.doubleClick(screen.getByRole('gridcell'));
+      fireEvent.change(screen.getByRole('textbox'), {
+        target: { value: '변경' },
+      });
+      const outside = screen.getByRole('button', { name: '외부' });
+      act(() => outside.focus());
+      await act(async () => {});
+      expect(document.activeElement).toBe(outside);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(commit).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('keeps focus inside a custom editor and allows cancel without restoration', async () => {
+    const commit = vi.fn();
+    render(
+      <DataGrid
+        columns={[
+          {
+            ...COLUMNS[0]!,
+            renderEditor: ({ value, cancel }) => (
+              <>
+                <TextField aria-label="초안" autoFocus defaultValue={value} />
+                <button onClick={() => cancel({ restoreFocus: false })}>
+                  취소
+                </button>
+              </>
+            ),
+          },
+        ]}
+        getRowKey={(row) => row.id}
+        rows={ROWS.slice(0, 1)}
+        onCellCommit={commit}
+      />,
+    );
+    fireEvent.doubleClick(screen.getByRole('gridcell'));
+    const button = screen.getByRole('button');
+    act(() => button.focus());
+    expect(screen.getByRole('textbox')).toBeTruthy();
+    fireEvent.click(button);
+    await act(async () => {});
+    expect(commit).not.toHaveBeenCalled();
+    expect(document.activeElement).not.toBe(screen.getByRole('gridcell'));
+  });
+
+  it('keeps editors open on blur when commitOnBlur is false', () => {
+    const commit = vi.fn();
+    render(
+      <>
+        <DataGrid
+          commitOnBlur={false}
+          columns={COLUMNS}
+          getRowKey={(row) => row.id}
+          rows={ROWS}
+          onCellCommit={commit}
+        />
+        <button>외부</button>
+      </>,
+    );
+    fireEvent.doubleClick(screen.getAllByRole('gridcell')[0]!);
+    act(() => screen.getByRole('button').focus());
+    expect(screen.getByRole('textbox')).toBeTruthy();
+    expect(commit).not.toHaveBeenCalled();
+  });
+
+  it.each([false, { accepted: false, message: '금액을 확인하세요.' }] as const)(
+    'retains a rejected draft, exposes feedback, and retries',
+    async (result) => {
+      const commit = vi.fn().mockReturnValueOnce(result);
+      render(
+        <DataGrid
+          columns={COLUMNS}
+          getRowKey={(row) => row.id}
+          rows={ROWS}
+          onCellCommit={commit}
+        />,
+      );
+      const cell = screen.getAllByRole('gridcell')[1]!;
+      fireEvent.doubleClick(cell);
+      const input = screen.getByRole<HTMLInputElement>('textbox');
+      fireEvent.change(input, { target: { value: '거부' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      const error = screen.getByRole('alert');
+      expect(error.textContent).toBe(
+        result === false ? '값을 확인하세요.' : result.message,
+      );
+      expect(input.value).toBe('거부');
+      expect(input.getAttribute('aria-invalid')).toBe('true');
+      expect(input.getAttribute('aria-describedby')).toContain(error.id);
+      expect(cell.getAttribute('aria-invalid')).toBe('true');
+      expect(document.activeElement).toBe(input);
+      fireEvent.change(input, { target: { value: '7000' } });
+      expect(screen.queryByRole('alert')).toBeNull();
+      fireEvent.keyDown(input, { key: 'Enter' });
+      await act(async () => {});
+      expect(commit).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole('textbox')).toBeNull();
+      expect(document.activeElement).toBe(cell);
+    },
+  );
+
+  it('retains a blur-rejected editor without moving outside focus', async () => {
+    render(
+      <>
+        <DataGrid
+          columns={COLUMNS}
+          editTrigger="click"
+          getRowKey={(row) => row.id}
+          rows={ROWS}
+          onCellCommit={() => false}
+        />
+        <button>외부</button>
+      </>,
+    );
+    const cells = screen.getAllByRole('gridcell');
+    fireEvent.click(cells[0]!);
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    fireEvent.change(input, { target: { value: '거부' } });
+    const outside = screen.getByRole('button');
+    act(() => outside.focus());
+    await act(async () => {});
+    expect(document.activeElement).toBe(outside);
+    expect(input.value).toBe('거부');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    fireEvent.click(cells[1]!);
+    expect(screen.getByRole('textbox')).toBe(input);
+  });
+
+  it('exposes read-state descriptions and non-color markers, including in custom editors', () => {
+    const state = { invalid: true, describedBy: 'amount-error', changed: true };
+    render(
+      <>
+        <p id="amount-error">금액 범위</p>
+        <DataGrid
+          columns={[
+            {
+              ...COLUMNS[1]!,
+              getCellState: () => state,
+              renderEditor: ({ ariaLabel, invalid, describedBy, value }) => (
+                <TextField
+                  autoFocus
+                  aria-label={ariaLabel}
+                  isInvalid={invalid}
+                  aria-describedby={describedBy}
+                  defaultValue={value}
+                />
+              ),
+            },
+          ]}
+          getRowKey={(row) => row.id}
+          rows={ROWS.slice(0, 1)}
+        />
+      </>,
+    );
+    const cell = screen.getByRole('gridcell');
+    expect(cell.getAttribute('aria-invalid')).toBe('true');
+    expect(cell.getAttribute('aria-describedby')).toBe('amount-error');
+    expect(cell.getAttribute('data-changed')).toBe('true');
+    expect(cell.querySelector('[aria-hidden="true"]')?.textContent).toBe('!');
+    fireEvent.doubleClick(cell);
+    expect(screen.getByRole('textbox').getAttribute('aria-describedby')).toBe(
+      'amount-error',
+    );
+    expect(screen.getByRole('textbox').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
+  });
+
+  it.each(['text', 'number', 'select', 'combobox'] as const)(
+    'mounts a %s control in the grid editor and restores focus on Escape',
+    async (kind) => {
+      render(
+        <DataGrid
+          columns={[
+            {
+              ...COLUMNS[0]!,
+              renderEditor: ({ ariaLabel, cancel }) => {
+                const props = {
+                  autoFocus: true,
+                  'aria-label': ariaLabel,
+                  onKeyDown: (
+                    event: import('react').KeyboardEvent<HTMLElement>,
+                  ): void => {
+                    if (
+                      event.key === 'Escape' &&
+                      !event.nativeEvent.isComposing &&
+                      event.keyCode !== 229
+                    ) {
+                      cancel();
+                    }
+                  },
+                };
+                if (kind === 'number') {
+                  return <NumberField {...props} defaultValue="12" />;
+                }
+                if (kind === 'select') {
+                  return (
+                    <Select {...props}>
+                      <option>차</option>
+                    </Select>
+                  );
+                }
+                if (kind === 'combobox') {
+                  return (
+                    <Combobox {...props} openOnFocus={false} options={[]} />
+                  );
+                }
+                return <TextField {...props} />;
+              },
+            },
+          ]}
+          getRowKey={(row) => row.id}
+          rows={ROWS.slice(0, 1)}
+        />,
+      );
+      const cell = screen.getByRole('gridcell');
+      fireEvent.doubleClick(cell);
+      const input = screen.getByRole(
+        kind === 'select' || kind === 'combobox' ? 'combobox' : 'textbox',
+      );
+      expect(cell.contains(input)).toBe(true);
+      expect(document.activeElement).toBe(input);
+      fireEvent.keyDown(input, { key: 'Escape' });
+      await act(async () => {});
+      expect(cell.contains(input)).toBe(false);
+      expect(document.activeElement).toBe(cell);
+    },
+  );
+
+  it('navigates to grid edges with Control Home and End', () => {
+    render(
+      <DataGrid columns={COLUMNS} getRowKey={(row) => row.id} rows={ROWS} />,
+    );
+    const cells = screen.getAllByRole('gridcell');
+    cells[0]!.focus();
+    fireEvent.keyDown(cells[0]!, { key: 'End', ctrlKey: true });
+    expect(document.activeElement).toBe(cells.at(-1));
+    fireEvent.keyDown(cells.at(-1)!, { key: 'Home', ctrlKey: true });
+    expect(document.activeElement).toBe(cells[0]);
+  });
   it('renders a semantic editable grid with totals', () => {
     render(
       <DataGrid

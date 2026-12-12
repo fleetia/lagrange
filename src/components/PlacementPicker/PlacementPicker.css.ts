@@ -48,6 +48,7 @@ export const option = style({
       borderColor: semanticVars.color.interaction.focus,
       outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
       outlineOffset: '-1px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: componentVars.choice.disabledText,

@@ -9,8 +9,6 @@ export const root = style({
   alignItems: 'center',
   gap: semanticVars.space.sm,
   padding: `${semanticVars.space.xs} 0`,
-  borderTop: `${semanticVars.border.width.hairline} dotted ${componentVars.rule.subtle}`,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.rule.subtle}`,
   fontSize: semanticVars.typography.size.caption,
   lineHeight: semanticVars.typography.lineHeight.compact,
 });

@@ -132,7 +132,7 @@ Lagrange는 app domain을 포함하지 않는 generic component만 제공합니�
 | Structure  | <code>Section</code>, <code>SectionHeader</code>, <code>Toolbar</code>, <code>FieldGroup</code>, <code>FieldGrid</code>, <code>Breadcrumb</code>, <code>Tabs</code>, <code>TabList</code>, <code>Tab</code>, <code>TabPanel</code>                                                                     |
 | Command    | <code>Action</code>, <code>Button</code>, <code>Icon</code>, <code>IconButton</code>, <code>IconTile</code>                                                                                                                                                                                            |
 | Input      | <code>FormField</code>, <code>TextField</code>, <code>TextArea</code>, <code>NumberField</code>, <code>DateField</code>, <code>Select</code>, <code>Combobox</code>, <code>RangeField</code>, <code>ColorField</code>, <code>ColorPicker</code>, <code>PlacementPicker</code>, <code>InlineEdit</code> |
-| Choice     | <code>Checkbox</code>, <code>RadioGroup</code>, <code>Radio</code>, <code>Switch</code>, <code>ChoiceGroup</code>, <code>Choice</code>                                                                                                                                                                 |
+| Choice     | <code>SelectableList</code>, <code>SelectableListRow</code>, <code>Checkbox</code>, <code>RadioGroup</code>, <code>Radio</code>, <code>Switch</code>, <code>ChoiceGroup</code>, <code>Choice</code>                                                                                                    |
 | Overlay    | <code>Dialog</code>, <code>ContextMenu</code>, <code>ContextMenuItem</code>                                                                                                                                                                                                                            |
 | Feedback   | <code>SaveStatus</code>, <code>StatusMarker</code>                                                                                                                                                                                                                                                     |
 | Data       | <code>Metric</code>, <code>DataTable</code>, <code>DataGrid</code>, <code>RadialBreakdownChart</code>                                                                                                                                                                                                  |
@@ -195,15 +195,19 @@ Lagrange는 generic SaaS dashboard보다 편집물과 technical ledger에 가까
 
 ### Rule semantics
 
-Rule은 단순한 장식이 아니라 정보 구조를 표현합니다.
+한 경계에는 선 하나를 둡니다. 컨트롤은 사방 테두리이거나 테두리가 없으며, 장식용 밑줄은 쓰지 않습니다. 선택은 바탕색·글자색·marker로 표현하고, 키보드 focus는 테두리와 분리한 바깥 고리를 사용합니다. 잘리는 셀·목록 행·세그먼트는 대비가 확보된 2px inset outline을 사용합니다. 구조가 바뀌는 경계의 쌍 선은 하나의 structural rule로 취급합니다.
 
 | Semantic                | 표현                       | 사용처                                                                                    |
 | ----------------------- | -------------------------- | ----------------------------------------------------------------------------------------- |
-| <code>weak</code>       | dotted hairline            | body row, 같은 group 내부의 약한 구분                                                     |
-| <code>boundary</code>   | single 1px rule            | 일반 section 경계, editable field baseline                                                |
+| <code>weak</code>       | dotted hairline            | 필요할 때 소비자가 Rule로 지정하는 약한 구분                                              |
+| <code>boundary</code>   | single 1px rule            | 일반 section 경계. 입력 컨트롤은 사방 hairline 테두리                                     |
 | <code>structural</code> | 1px rule 두 개와 2–3px gap | <code>thead</code>/<code>tbody</code>, subtotal/total, form/action처럼 구조가 바뀌는 경계 |
 
 <code>structural</code>을 두꺼운 2px border 한 줄로 대체하지 않습니다. double rule의 두 선과 사이 공간이 구조적 의미의 일부입니다.
+
+반복 행에는 기본 구분선을 넣지 않습니다. 한쪽 선은 구획을 나누는 구조 경계에만 남깁니다. `Rule`, `SectionHeader`의 Rule, `Toolbar`의 boundary, 표의 header/body·total 구획선이 이에 해당합니다. 입력 밑줄, 탭 목록 옆선, SaveStatus·Dialog footer의 장식 선은 구조 경계가 아닙니다. `SectionHeader`의 기본 `rule="boundary"`와 `Toolbar`의 아래쪽 구획 경계는 유지하며, 컨테이너에 이미 경계가 있으면 `none`으로 중복을 피합니다. 입력은 사방 hairline과 기존 `component.control.border` 색을 사용합니다.
+
+편집기용 Dialog, SelectableList, NumberField와 compact form 구성은 [Integration guide](./docs/integration.md)에 정리되어 있습니다. CSS 레이어·오프라인 글꼴 사용은 [Theming guide](./docs/theming.md)를 참고하세요.
 
 ## 개발
 

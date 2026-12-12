@@ -33,6 +33,7 @@ export const tile = style({
     '&:focus-visible': {
       outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
       outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: semanticVars.color.content.secondary,

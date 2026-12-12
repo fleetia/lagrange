@@ -25,6 +25,7 @@ export const button = style({
     '&:focus-visible': {
       outline: `${semanticVars.border.width.hairline} solid ${componentVars.button.focusIndicator}`,
       outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: componentVars.button.disabledText,
@@ -62,9 +63,10 @@ export const variant = styleVariants({
     color: componentVars.button.quietText,
     backgroundColor: 'transparent',
     borderColor: 'transparent',
-    borderBottomColor: semanticVars.color.border.subtle,
-    borderBottomStyle: 'dotted',
     selectors: {
+      '&:disabled': {
+        borderColor: 'transparent',
+      },
       '&:hover:not(:disabled)': {
         color: componentVars.button.quietHoverText,
         backgroundColor: componentVars.button.quietHoverBackground,

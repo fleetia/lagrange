@@ -38,3 +38,4 @@ export * from './TextField';
 export * from './Toolbar';
 export * from './Typography';
 export * from './VisuallyHidden';
+export * from './SelectableList';

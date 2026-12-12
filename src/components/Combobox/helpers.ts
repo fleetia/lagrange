@@ -14,11 +14,10 @@ export function getOptionByValue(
 export function getFilteredOptions(
   options: readonly ComboboxOption[],
   inputValue: string,
-  selectedLabel?: string,
 ): readonly ComboboxOption[] {
   const query = normalizeSearchValue(inputValue);
 
-  if (!query || query === normalizeSearchValue(selectedLabel ?? '')) {
+  if (!query) {
     return options;
   }
 

@@ -31,7 +31,6 @@ export const item = style({
   color: componentVars.navigation.text,
   backgroundColor: 'transparent',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.navigation.separator}`,
   borderRadius: semanticVars.shape.radius.none,
   outline: 0,
   font: 'inherit',
@@ -41,9 +40,6 @@ export const item = style({
   textAlign: 'start',
   cursor: 'pointer',
   selectors: {
-    '&:last-child': {
-      borderBottom: 0,
-    },
     '&:hover:not(:disabled)': {
       color: componentVars.navigation.hoverText,
       backgroundColor: componentVars.navigation.hoverSurface,
@@ -51,8 +47,9 @@ export const item = style({
     '&:focus-visible': {
       color: componentVars.navigation.hoverText,
       backgroundColor: componentVars.navigation.hoverSurface,
-      outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
-      outlineOffset: '-1px',
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: componentVars.control.disabledText,

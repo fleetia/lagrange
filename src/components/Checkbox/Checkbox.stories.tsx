@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
 
@@ -80,4 +81,17 @@ export const Accessibility: Story = {
     await userEvent.keyboard('[Space]');
     await expect(checkbox).toBeChecked();
   },
+};
+
+export const BlockRows: Story = {
+  args: { children: 'Chapter' },
+  render: (): ReactElement => (
+    <fieldset disabled>
+      <legend>Disabled chapter choices</legend>
+      <Checkbox block aria-label="Select preface">
+        Preface
+      </Checkbox>
+      <Checkbox block>Chapter one</Checkbox>
+    </fieldset>
+  ),
 };

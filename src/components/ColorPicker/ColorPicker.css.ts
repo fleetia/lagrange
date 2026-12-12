@@ -28,7 +28,8 @@ export const wheel = style({
   selectors: {
     '&:focus-visible': {
       outline: `2px solid ${componentVars.control.focusIndicator}`,
-      outlineOffset: '3px',
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
   },
 });

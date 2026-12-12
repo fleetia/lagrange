@@ -199,3 +199,18 @@ export const Accessibility: Story = {
     await expect(all).toHaveAttribute('aria-checked', 'true');
   },
 };
+
+export const NotifyOnReselect: Story = {
+  args: {
+    value: 'left',
+    notifyOnReselect: true,
+    'aria-label': 'Text alignment',
+    children: (
+      <>
+        <Segment value="left">Left</Segment>
+        <Segment value="center">Center</Segment>
+        <Segment value="right">Right</Segment>
+      </>
+    ),
+  },
+};

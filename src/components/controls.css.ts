@@ -9,11 +9,9 @@ export const control = style({
   height: componentVars.control.height,
   margin: 0,
   padding: `${semanticVars.space.xs} ${semanticVars.space.xxs}`,
-  paddingInlineStart: 0,
   color: componentVars.control.text,
   backgroundColor: 'transparent',
-  border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
+  border: `${semanticVars.border.width.hairline} solid ${componentVars.control.border}`,
   borderRadius: semanticVars.shape.radius.none,
   fontFamily: semanticVars.typography.family.ui,
   fontSize: semanticVars.typography.size.body,
@@ -25,18 +23,22 @@ export const control = style({
       opacity: 0.72,
     },
     '&:hover:not(:disabled)': {
-      borderBottomColor: componentVars.control.hoverBorder,
+      borderColor: componentVars.control.hoverBorder,
     },
     '&:focus': {
       outline: 'none',
+      borderColor: componentVars.control.focusIndicator,
     },
     '&:focus-visible': {
+      outline: `${semanticVars.border.width.hairline} solid ${componentVars.control.focusIndicator}`,
+      outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
       backgroundColor: componentVars.control.focusSurface,
-      borderBottomColor: componentVars.control.focusIndicator,
+      borderColor: componentVars.control.focusIndicator,
     },
     '&[data-invalid="true"]': {
       backgroundColor: componentVars.control.invalidSurface,
-      borderBottomColor: componentVars.control.invalidIndicator,
+      borderColor: componentVars.control.invalidIndicator,
     },
     '&:disabled': {
       color: componentVars.control.disabledText,

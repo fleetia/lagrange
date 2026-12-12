@@ -118,3 +118,112 @@ export const Accessibility: Story = {
     await expect(canvas.getByText('raw: 9876.50')).toBeVisible();
   },
 };
+
+function CommitExample(): ReactElement {
+  const [value, setValue] = useState('12');
+  const [error, setError] = useState('');
+  return (
+    <ThemeRoot className="lagrange-story lagrange-story--compact">
+      <FormField
+        label="Type size"
+        error={error}
+        description="8–72 pt, in half-point steps"
+      >
+        <NumberField
+          value={value}
+          min={8}
+          max={72}
+          step={0.5}
+          suffix="pt"
+          onCommit={(next) => {
+            setValue(next === null ? '' : String(next));
+            setError('');
+          }}
+          onCommitError={() => setError('Use 8–72 pt in half-point steps.')}
+          onRawValueChange={() => setError('')}
+        />
+      </FormField>
+    </ThemeRoot>
+  );
+}
+export const CommitEditing: Story = {
+  render: (): ReactElement => <CommitExample />,
+  play: async ({ canvas, userEvent }): Promise<void> => {
+    const input = canvas.getByRole('textbox', { name: 'Type size' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '13.50');
+    await expect(input).toHaveValue('13.50');
+    await userEvent.keyboard('{Enter}');
+    await expect(input).toHaveValue('13.5');
+    await userEvent.clear(input);
+    await userEvent.type(input, '100');
+    await userEvent.tab();
+    await expect(input).toHaveValue('13.5');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+  },
+};
+
+function ValidatedCommitExample(): ReactElement {
+  const [value, setValue] = useState('12');
+  const [resetKey, setResetKey] = useState(0);
+  const [error, setError] = useState('');
+  return (
+    <ThemeRoot>
+      <FormField
+        label="문단 간격"
+        error={error}
+        description="0.5 pt 단위, 13 pt는 예약된 값입니다. Escape로 초안을 버립니다."
+      >
+        <NumberField
+          value={value}
+          resetKey={resetKey}
+          min={0}
+          max={72}
+          step={0.5}
+          suffix="pt"
+          validate={(next) =>
+            next === 13 ? '13 pt는 예약된 값입니다.' : undefined
+          }
+          onCommit={(next) => {
+            setValue(next === null ? '' : String(next));
+            setError('');
+          }}
+          onCommitError={(_raw, message) =>
+            setError(message ?? '0–72 pt를 0.5 pt 단위로 입력하세요.')
+          }
+          onRawValueChange={() => setError('')}
+          onKeyDown={(event) => {
+            if (
+              event.key === 'Escape' &&
+              !event.nativeEvent.isComposing &&
+              event.keyCode !== 229
+            ) {
+              event.preventDefault();
+              setResetKey((current) => current + 1);
+              setError('');
+            }
+          }}
+        />
+      </FormField>
+    </ThemeRoot>
+  );
+}
+
+export const ResetAndValidation: Story = {
+  render: ValidatedCommitExample,
+  play: async ({ canvas, userEvent }): Promise<void> => {
+    const input = canvas.getByRole('textbox', { name: '문단 간격' });
+    await userEvent.clear(input);
+    await userEvent.type(input, '13{Enter}');
+    await expect(input).toHaveValue('12');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await userEvent.clear(input);
+    await userEvent.type(input, '15{Escape}');
+    await expect(input).toHaveFocus();
+    await expect(input).toHaveValue('12');
+    await expect(input).not.toHaveAttribute('aria-invalid');
+    await userEvent.clear(input);
+    await userEvent.type(input, '14{Enter}');
+    await expect(input).toHaveValue('14');
+  },
+};

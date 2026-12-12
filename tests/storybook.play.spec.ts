@@ -8,6 +8,64 @@ type StoryPlayCase = {
 
 const STORY_PLAY_CASES: readonly StoryPlayCase[] = [
   {
+    id: 'components-datagrid--click-editing',
+    name: 'DataGrid click editing and rejection',
+    assertComplete: async (page) => {
+      await expect(
+        page.getByRole('gridcell', { name: '둘째 장' }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole('button', { name: '표 밖으로 이동' }),
+      ).toBeFocused();
+    },
+  },
+  {
+    id: 'components-datagrid--editor-density',
+    name: 'DataGrid editor density',
+    assertComplete: async (page) => {
+      await expect(page.getByRole('gridcell', { name: '명조' })).toBeFocused();
+    },
+  },
+  ...(['always-editing', 'matrix'] as const).map((id): StoryPlayCase => ({
+    id: `components-datagrid--${id}`,
+    name: `DataGrid ${id} editing`,
+    assertComplete: async (page) => {
+      await expect(
+        page.getByRole('textbox', { name: '글자 크기 본문' }),
+      ).toHaveValue('14');
+      await expect(
+        page.getByRole('combobox', { name: '조판 방향 본문' }),
+      ).toHaveValue('세로');
+    },
+  })),
+  {
+    id: 'components-numberfield--reset-and-validation',
+    name: 'NumberField reset and validation',
+    assertComplete: async (page) => {
+      await expect(
+        page.getByRole('textbox', { name: '문단 간격' }),
+      ).toHaveValue('14');
+    },
+  },
+  {
+    id: 'components-selectablelist--accessibility',
+    name: 'SelectableList keyboard selection',
+    assertComplete: async (page) => {
+      await expect(
+        page.getByRole('option', { name: 'Sans collection 8 fonts' }),
+      ).toHaveAttribute('aria-selected', 'true');
+    },
+  },
+  {
+    id: 'components-numberfield--commit-editing',
+    name: 'NumberField commit validation',
+    assertComplete: async (page) => {
+      await expect(
+        page.getByRole('textbox', { name: 'Type size' }),
+      ).toHaveAttribute('aria-invalid', 'true');
+    },
+  },
+  {
     id: 'components-icontile--accessibility',
     name: 'IconTile native keyboard activation',
     assertComplete: async (page) => {

@@ -11,7 +11,7 @@ const MARKER_STYLE: CSSProperties = {
   padding: tokens.space.xs,
   color: tokens.color.aubergine,
   background: tokens.color.periwinkleWash,
-  borderBottom: `${tokens.border.hairline} solid ${tokens.color.periwinkle}`,
+  border: `${tokens.border.hairline} solid ${tokens.color.periwinkle}`,
   fontFamily: tokens.font.data,
   fontSize: tokens.fontSize.caption,
   textAlign: 'center',

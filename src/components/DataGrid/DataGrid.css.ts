@@ -1,6 +1,10 @@
 import { globalStyle, style, styleVariants } from '@vanilla-extract/css';
 
 import { componentVars, semanticVars } from '../../theme/themeContract.css';
+import { control, select } from '../controls.css';
+import * as numberFieldStyles from '../NumberField/NumberField.css';
+import * as comboboxStyles from '../Combobox/Combobox.css';
+import { variant } from '../table.css';
 
 export const container = style({
   width: '100%',
@@ -10,7 +14,7 @@ export const container = style({
 
 export const table = style({
   width: '100%',
-  minWidth: '40rem',
+  minWidth: 'var(--lagrange-data-grid-min-width, 40rem)',
   color: componentVars.table.text,
   backgroundColor: 'transparent',
   borderCollapse: 'separate',
@@ -56,8 +60,9 @@ export const sortButton = style({
   cursor: 'pointer',
   selectors: {
     '&:focus-visible': {
-      outline: `${semanticVars.border.width.hairline} dotted ${componentVars.table.headerText}`,
-      outlineOffset: '2px',
+      outline: `2px solid ${componentVars.table.headerText}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
   },
 });
@@ -90,7 +95,6 @@ export const cell = style({
   maxWidth: 0,
   padding: `${semanticVars.space.xs} ${semanticVars.space.sm}`,
   overflow: 'hidden',
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.table.rowDivider}`,
   textOverflow: 'ellipsis',
   verticalAlign: 'middle',
   whiteSpace: 'nowrap',
@@ -100,8 +104,9 @@ export const cell = style({
     },
     '&:focus-visible': {
       backgroundColor: componentVars.table.rowSelectedSurface,
-      outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
-      outlineOffset: '-1px',
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&[data-editable="true"]': {
       cursor: 'text',
@@ -110,9 +115,52 @@ export const cell = style({
       padding: 0,
       overflow: 'visible',
       backgroundColor: semanticVars.color.surface.raised,
-      boxShadow: `inset 2px 0 0 ${componentVars.table.rowSelectedIndicator}`,
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
+    '&[scope="row"]': { fontWeight: 'inherit' },
+    '&[aria-invalid="true"], &[data-changed="true"]': { position: 'relative' },
+    '&[aria-invalid="true"]': {
+      backgroundColor: componentVars.control.invalidSurface,
+      outline: `2px dashed ${componentVars.control.invalidIndicator}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'CanvasText' } },
+    },
+    '&[aria-invalid="true"]:focus-visible, &[aria-invalid="true"]:focus-within':
+      {
+        outlineStyle: 'double',
+        outlineWidth: '3px',
+        outlineColor: semanticVars.color.content.accent,
+        '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
+      },
+    '&[aria-invalid="true"]:not([data-editing="true"]), &[data-changed="true"]:not([data-editing="true"])':
+      {
+        paddingInlineEnd: semanticVars.space.lg,
+      },
   },
+});
+
+export const stateMarker = style({
+  position: 'absolute',
+  insetInlineEnd: semanticVars.space.xs,
+  top: '50%',
+  transform: 'translateY(-50%)',
+  fontWeight: 700,
+  pointerEvents: 'none',
+  '@media': { '(forced-colors: active)': { color: 'CanvasText' } },
+});
+
+export const error = style({
+  padding: semanticVars.space.sm,
+  color: componentVars.control.invalidIndicator,
+});
+
+export const editorContainer = style({
+  boxSizing: 'border-box',
+  width: '100%',
+  height: componentVars.table.rowHeight,
+  minWidth: 0,
 });
 
 export const editor = style({
@@ -124,19 +172,156 @@ export const editor = style({
   color: componentVars.table.text,
   backgroundColor: 'transparent',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} solid ${componentVars.table.rowSelectedIndicator}`,
   borderRadius: 0,
   fontFamily: semanticVars.typography.family.ui,
   fontSize: semanticVars.typography.size.data,
   outline: 'none',
 });
 
+export const alwaysCell = style({
+  selectors: {
+    '&[data-editing="true"]': {
+      backgroundColor: 'transparent',
+      outline: 'none',
+    },
+    '&[data-editing="true"]:hover': {
+      backgroundColor: componentVars.control.focusSurface,
+    },
+    '&[data-editing="true"][aria-invalid="true"]': {
+      backgroundColor: componentVars.control.invalidSurface,
+      outline: `2px dashed ${componentVars.control.invalidIndicator}`,
+      '@media': { '(forced-colors: active)': { outlineColor: 'CanvasText' } },
+    },
+    '&[data-editing="true"]:focus-within': {
+      backgroundColor: componentVars.table.rowSelectedSurface,
+      outline: `2px solid ${semanticVars.color.content.accent}`,
+      outlineOffset: '-3px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
+    },
+    '&[data-editing="true"][aria-invalid="true"]:focus-within': {
+      outlineStyle: 'double',
+      outlineWidth: '3px',
+    },
+  },
+});
+
+globalStyle(
+  `${editorContainer} ${control}, ${editorContainer} ${numberFieldStyles.field}, ${editorContainer} ${numberFieldStyles.field}:focus-within`,
+  {
+    height: '100%',
+    maxHeight: '100%',
+    border: 0,
+    outline: 'none',
+    backgroundColor: 'transparent',
+  },
+);
+
+globalStyle(
+  `${editorContainer} ${control}, ${editorContainer} ${numberFieldStyles.input}`,
+  {
+    paddingBlock: 0,
+    paddingInlineStart: semanticVars.space.sm,
+    fontSize: semanticVars.typography.size.data,
+  },
+);
+
+globalStyle(
+  `${editorContainer} ${comboboxStyles.root}, ${editorContainer} ${comboboxStyles.inputWrap}`,
+  {
+    width: '100%',
+    height: '100%',
+  },
+);
+
+globalStyle(
+  `${alwaysCell}[data-editing="true"] ${editorContainer} ${control}, ${alwaysCell}[data-editing="true"] ${editorContainer} ${numberFieldStyles.field}`,
+  {
+    backgroundColor: 'transparent',
+    border: 0,
+    outline: 'none',
+    '@media': {
+      '(forced-colors: active)': {
+        border: `${semanticVars.border.width.hairline} solid CanvasText`,
+      },
+    },
+  },
+);
+
+globalStyle(`${alwaysCell} ${editor}`, {
+  '@media': {
+    '(forced-colors: active)': {
+      border: `${semanticVars.border.width.hairline} solid CanvasText`,
+    },
+  },
+});
+
+globalStyle(`${alwaysCell} ${select}`, {
+  '@media': {
+    '(forced-colors: active)': {
+      appearance: 'auto',
+      backgroundImage: 'none',
+    },
+  },
+});
+
+globalStyle(
+  `${alwaysCell} ${numberFieldStyles.input}, ${alwaysCell} input[type="number"]`,
+  {
+    paddingInlineEnd: semanticVars.space.sm,
+    textAlign: 'end',
+    fontVariantNumeric: 'tabular-nums',
+  },
+);
+
+globalStyle(
+  `${alwaysCell}[data-align] ${editorContainer} ${control}, ${alwaysCell}[data-align] ${numberFieldStyles.input}, ${alwaysCell}[data-align] ${editor}`,
+  { textAlign: 'inherit' },
+);
+
+globalStyle(
+  `${alwaysCell}[aria-invalid="true"] ${editorContainer}, ${alwaysCell}[data-changed="true"] ${editorContainer}`,
+  { paddingInlineEnd: semanticVars.space.lg },
+);
+
+globalStyle(
+  `${variant.matrix} > tbody > tr:not(:last-child) > ${cell} > ${editorContainer}, ${variant.matrix} > tbody > tr:not(:last-child) > ${cell} > ${editor}`,
+  {
+    height: `calc(${componentVars.table.rowHeight} - ${semanticVars.border.width.hairline})`,
+  },
+);
+
+globalStyle(`${variant.matrix} ${editorContainer} ${editor}`, {
+  height: '100%',
+});
+
+globalStyle(
+  `${variant.matrix} ${editorContainer} ${control}, ${variant.matrix} ${editorContainer} ${numberFieldStyles.input}, ${variant.matrix} ${editorContainer} ${editor}`,
+  { textAlign: 'inherit' },
+);
+
+globalStyle(
+  `${variant.matrix} ${alwaysCell}[data-editing="true"] ${editorContainer} ${control}, ${variant.matrix} ${alwaysCell}[data-editing="true"] ${editorContainer} ${numberFieldStyles.field}, ${variant.matrix} ${alwaysCell} ${editor}`,
+  { '@media': { '(forced-colors: active)': { border: 0 } } },
+);
+
 export const align = styleVariants({
-  start: { textAlign: 'left' },
+  start: {
+    textAlign: 'left',
+    selectors: {
+      [`${table}[data-edit-mode="always"] &, ${variant.matrix} &`]: {
+        textAlign: 'start',
+      },
+    },
+  },
   center: { textAlign: 'center' },
   end: {
     textAlign: 'right',
     fontVariantNumeric: 'tabular-nums',
+    selectors: {
+      [`${table}[data-edit-mode="always"] &, ${variant.matrix} &`]: {
+        textAlign: 'end',
+      },
+    },
   },
 });
 
@@ -162,11 +347,17 @@ export const totalCell = style({
 export const emptyCell = style({
   padding: `${semanticVars.space.xl} ${semanticVars.space.sm}`,
   color: componentVars.table.emptyText,
-  borderBottom: `${semanticVars.border.width.hairline} dotted ${componentVars.table.rowDivider}`,
   textAlign: 'center',
 });
 
-globalStyle(`${selectedRow} > ${cell}:first-child`, {
-  paddingInlineStart: `calc(${semanticVars.space.sm} - 2px)`,
+globalStyle(`${selectedRow} > ${cell}:first-child`, { position: 'relative' });
+
+globalStyle(`${selectedRow} > ${cell}:first-child::before`, {
+  content: '',
+  position: 'absolute',
+  insetBlock: 0,
+  insetInlineStart: 0,
   borderInlineStart: `2px solid ${componentVars.table.rowSelectedIndicator}`,
+  pointerEvents: 'none',
+  '@media': { '(forced-colors: active)': { borderColor: 'Highlight' } },
 });

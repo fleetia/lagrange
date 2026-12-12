@@ -154,3 +154,11 @@ export const KeyboardFlow: Story = {
     await expect(select).toHaveValue('transport');
   },
 };
+
+export const Inline: Story = {
+  render: (): ReactElement => (
+    <FormField label="Find" layout="inline" description="Search the manuscript">
+      <TextField placeholder="Search" />
+    </FormField>
+  ),
+};

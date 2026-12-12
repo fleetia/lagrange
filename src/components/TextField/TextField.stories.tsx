@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Native input props를 유지하면서 FormField의 label, description, required, error ARIA contract를 소비하는 underline text control입니다.',
+          'Native input props를 유지하면서 FormField의 label, description, required, error ARIA contract를 소비하는 outlined text control입니다.',
       },
     },
   },

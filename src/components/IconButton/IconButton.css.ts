@@ -14,7 +14,6 @@ export const button = style({
   color: semanticVars.color.content.accent,
   backgroundColor: 'transparent',
   border: 0,
-  borderBottom: `${semanticVars.border.width.hairline} solid ${semanticVars.color.border.subtle}`,
   borderRadius: semanticVars.shape.radius.none,
   cursor: 'pointer',
   selectors: {
@@ -28,6 +27,7 @@ export const button = style({
       backgroundColor: semanticVars.color.interaction.focusSurface,
       outline: `${semanticVars.border.width.hairline} solid ${semanticVars.color.interaction.focus}`,
       outlineOffset: '2px',
+      '@media': { '(forced-colors: active)': { outlineColor: 'Highlight' } },
     },
     '&:disabled': {
       color: semanticVars.color.content.secondary,
@@ -42,7 +42,6 @@ export const variant = styleVariants({
   default: { color: semanticVars.color.content.accent },
   quiet: {
     color: semanticVars.color.content.secondary,
-    borderBottomStyle: 'dotted',
   },
   critical: { color: semanticVars.color.status.critical },
 });

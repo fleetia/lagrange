@@ -4,11 +4,70 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../Button/Button';
 import { Dialog } from './Dialog';
+import { Combobox } from '../Combobox/Combobox';
+import { DataGrid } from '../DataGrid/DataGrid';
 
 afterEach(() => {
   cleanup();
   document.body.removeAttribute('style');
   vi.restoreAllMocks();
+});
+
+it('lets descendants handle Escape before a locked dialog and its consumer', () => {
+  const change = vi.fn();
+  const keyDown = vi.fn();
+  const commit = vi.fn();
+  render(
+    <Dialog
+      title="Editor"
+      isOpen
+      closeOnEscape={false}
+      onOpenChange={change}
+      onKeyDown={keyDown}
+    >
+      <Combobox
+        aria-label="Font"
+        options={[{ value: 'serif', label: 'Serif' }]}
+      />
+      <DataGrid
+        rows={[{ id: 'size', value: '12' }]}
+        getRowKey={(row) => row.id}
+        columns={[
+          {
+            id: 'value',
+            header: 'Size',
+            renderCell: (row) => row.value,
+            getEditValue: (row) => row.value,
+          },
+        ]}
+        onCellCommit={commit}
+      />
+    </Dialog>,
+  );
+  const combo = screen.getByRole('combobox');
+  fireEvent.focus(combo);
+  expect(combo.getAttribute('aria-expanded')).toBe('true');
+  fireEvent.keyDown(combo, { key: 'Escape' });
+  expect(combo.getAttribute('aria-expanded')).toBe('false');
+  expect(keyDown).not.toHaveBeenCalled();
+  fireEvent.keyDown(combo, { key: 'Escape' });
+  expect(keyDown).toHaveBeenCalledTimes(1);
+
+  fireEvent.doubleClick(screen.getByRole('gridcell'));
+  const editor = screen.getByRole('textbox', { name: 'Size' });
+  fireEvent.change(editor, { target: { value: '20' } });
+  fireEvent.keyDown(editor, { key: 'Escape' });
+  expect(screen.queryByRole('textbox', { name: 'Size' })).toBeNull();
+  expect(commit).not.toHaveBeenCalled();
+  expect(keyDown).toHaveBeenCalledTimes(1);
+  expect(change).not.toHaveBeenCalled();
+  for (let index = 0; index < 3; index += 1) {
+    expect(
+      fireEvent.keyDown(screen.getByRole('gridcell'), { key: 'Escape' }),
+    ).toBe(false);
+  }
+  expect(keyDown).toHaveBeenCalledTimes(4);
+  expect(change).not.toHaveBeenCalled();
 });
 
 function DialogHarness(): ReactElement {
@@ -257,4 +316,201 @@ describe('Dialog confirmation composition', () => {
     expect(handleConfirm).toHaveBeenCalledTimes(1);
     expect(handleOpenChange).toHaveBeenCalledWith(false);
   });
+});
+
+describe('Dialog editor integration', () => {
+  it('resolves explicit return focus after the native dialog closes and on unmount', () => {
+    const target = document.createElement('textarea');
+    document.body.append(target);
+    const onOpenChange = vi.fn();
+    const getTarget = vi.fn(() => {
+      expect(
+        document.querySelector('dialog')?.hasAttribute('open') ?? false,
+      ).toBe(false);
+      return target;
+    });
+    const { rerender, unmount } = render(
+      <Dialog
+        isOpen
+        onOpenChange={onOpenChange}
+        returnFocus={getTarget}
+        title="Editor sheet"
+        showCloseButton={false}
+        bodyPadding="none"
+        position="top"
+      >
+        Content
+      </Dialog>,
+    );
+    expect(screen.queryByRole('button', { name: 'Close dialog' })).toBeNull();
+    expect(screen.getByRole('dialog').dataset.position).toBe('top');
+    rerender(
+      <Dialog
+        isOpen={false}
+        onOpenChange={onOpenChange}
+        returnFocus={getTarget}
+        title="Editor sheet"
+      >
+        Content
+      </Dialog>,
+    );
+    expect(document.activeElement).toBe(target);
+    rerender(
+      <Dialog
+        isOpen
+        onOpenChange={onOpenChange}
+        returnFocus={{ current: target }}
+        title="Editor sheet"
+      >
+        Content
+      </Dialog>,
+    );
+    unmount();
+    expect(document.activeElement).toBe(target);
+    target.remove();
+  });
+
+  it('honors dismissal opt-outs, IME Escape and detached return targets', () => {
+    const change = vi.fn();
+    const { rerender } = render(
+      <Dialog
+        isOpen
+        onOpenChange={change}
+        closeOnEscape={false}
+        closeOnBackdropClick={false}
+        title="Editor"
+      >
+        <input aria-label="Draft" />
+      </Dialog>,
+    );
+    let dialog = screen.getByRole('dialog');
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    fireEvent.click(dialog);
+    expect(change).not.toHaveBeenCalled();
+    rerender(
+      <Dialog
+        isOpen
+        onOpenChange={change}
+        returnFocus={document.createElement('button')}
+        title="Editor"
+      >
+        <input aria-label="Draft" />
+      </Dialog>,
+    );
+    dialog = screen.getByRole('dialog');
+    const input = screen.getByRole('textbox');
+    fireEvent.compositionStart(input);
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    fireEvent.compositionEnd(input);
+    fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(change).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    fireEvent(dialog, new Event('cancel', { cancelable: true }));
+    expect(change).toHaveBeenCalledWith(false);
+    rerender(
+      <Dialog
+        isOpen={false}
+        onOpenChange={change}
+        returnFocus={document.createElement('button')}
+        title="Editor"
+      >
+        Content
+      </Dialog>,
+    );
+  });
+});
+
+it.each([false, '', 0, null, undefined])(
+  'does not render a footer for %s',
+  (footer) => {
+    const { container } = render(
+      <Dialog title="Settings" isOpen onOpenChange={() => {}} footer={footer}>
+        Content
+      </Dialog>,
+    );
+    expect(container.querySelector('footer')).toBeNull();
+  },
+);
+
+it.each(['null', 'detached', 'disabled'] as const)(
+  'falls back from a %s returnFocus on close and open unmount',
+  (kind) => {
+    const trigger = document.createElement('button');
+    const target = document.createElement('button');
+    document.body.append(trigger);
+    if (kind === 'disabled') {
+      target.disabled = true;
+      document.body.append(target);
+    }
+    trigger.focus();
+    const returnFocus = kind === 'null' ? () => null : { current: target };
+    const renderDialog = (isOpen: boolean): ReactElement => (
+      <Dialog
+        title="Return"
+        isOpen={isOpen}
+        returnFocus={returnFocus}
+        onOpenChange={() => {}}
+      >
+        <input aria-label="Draft" />
+      </Dialog>
+    );
+    const { rerender, unmount } = render(renderDialog(true));
+    screen.getByRole('textbox').focus();
+    rerender(renderDialog(false));
+    expect(document.activeElement).toBe(trigger);
+    rerender(renderDialog(true));
+    screen.getByRole('textbox').focus();
+    unmount();
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+    target.remove();
+  },
+);
+
+it('blocks repeated Escape keydowns but reconciles an unexpected native close', () => {
+  const change = vi.fn();
+  render(
+    <Dialog title="Locked" isOpen closeOnEscape={false} onOpenChange={change}>
+      <input />
+    </Dialog>,
+  );
+  const input = screen.getByRole('textbox');
+  expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+  expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+  const dialog = screen.getByRole('dialog');
+  fireEvent(dialog, new Event('cancel', { cancelable: true }));
+  expect(change).not.toHaveBeenCalled();
+  dialog.removeAttribute('open');
+  fireEvent(dialog, new Event('close'));
+  expect(change).toHaveBeenCalledExactlyOnceWith(false);
+});
+
+it('clears abandoned composition on blur and composing input removal', () => {
+  const change = vi.fn();
+  const renderDialog = (showInput: boolean): ReactElement => (
+    <Dialog title="Compose" isOpen onOpenChange={change}>
+      {showInput && <input />}
+      <button>Continue</button>
+    </Dialog>
+  );
+  const { rerender } = render(renderDialog(true));
+  const input = screen.getByRole('textbox');
+  fireEvent.compositionStart(input);
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.blur(input);
+  fireEvent(
+    screen.getByRole('dialog'),
+    new Event('cancel', { cancelable: true }),
+  );
+  expect(change).toHaveBeenCalledTimes(1);
+  fireEvent.compositionStart(input);
+  fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  rerender(renderDialog(false));
+  fireEvent(
+    screen.getByRole('dialog'),
+    new Event('cancel', { cancelable: true }),
+  );
+  expect(change).toHaveBeenCalledTimes(2);
 });
