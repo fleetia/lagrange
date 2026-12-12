@@ -19,6 +19,10 @@ const STORY_CASES: readonly StoryA11yCase[] = [
     id: 'components-choicegroup--accessibility',
     name: 'ChoiceGroup accessibility',
   },
+  {
+    id: 'components-segmentedcontrol--accessibility',
+    name: 'SegmentedControl accessibility',
+  },
   { id: 'components-combobox--accessibility', name: 'Combobox accessibility' },
   {
     id: 'components-colorfield--accessibility',
