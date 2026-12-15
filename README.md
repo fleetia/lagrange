@@ -13,7 +13,7 @@ Lagrange는 촘촘하고 정확한 data interface를 위한 editorial React desi
 - Toolchain: Node.js 22.14 이상, pnpm 11.9.0
 - License: AGPL-3.0-only
 
-현재 API는 <code>1.0.0</code> 이전 단계입니다. 공개 API와 visual language가 안정화되기 전까지 minor release에서도 migration이 필요할 수 있습니다.
+Lagrange는 <code>1.x</code> 릴리스를 배포하고 있습니다. [릴리스 기준](./CONTRIBUTING.md#changesets)에 따라 공개 API, 토큰 계약 또는 동작의 호환성을 깨는 변경은 major로 분류합니다. 업그레이드 전에는 [CHANGELOG](./CHANGELOG.md)에서 설치 버전 이후의 변경점과 마이그레이션 안내를 확인하세요.
 
 ## Figma
 
